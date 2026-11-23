@@ -62,7 +62,7 @@ public:
         const mb::Format            format                      ;
         const QString               comment                     ;
         const int                   variableLength              ;
-        const mb::SwapData         swapBytes                   ;
+        const mb::SwapData          swapBytes                   ;
         const mb::RegisterOrder     registerOrder               ;
         const mb::DigitalFormat     byteArrayFormat             ;
         const QString               byteArraySeparator          ;
@@ -104,6 +104,11 @@ public:
     void setAddress(Modbus::MemoryType type, quint16 offset);
     inline Modbus::MemoryType addressType() const { return m_address.type(); }
     inline quint16 addressOffset() const { return m_address.offset(); }
+
+    inline quint8 bitOffset() const { return m_address.bitOffset(); }
+    inline void setBitOffset(quint8 offset) { m_address.setBitOffset(offset); }
+    inline quint8 bitFieldLength() const { return m_address.bitFieldLen(); }
+    inline void setBitFieldLength(quint8 len) { m_address.setBitFieldLen(len); }
 
     inline mb::Format format() const { return m_format; }
     virtual void setFormat(mb::Format format);
@@ -179,9 +184,9 @@ protected:
     mb::RegisterOrder m_registerOrder;
     mb::DigitalFormat m_byteArrayFormat;
     QString m_byteArraySeparator;
-    bool m_isDefaultByteArraySeparator;
     mb::StringLengthType m_stringLengthType;
     mb::StringEncoding m_stringEncoding;
+    bool m_isDefaultByteArraySeparator;
     bool m_isDefaultStringEncoding;
 };
 

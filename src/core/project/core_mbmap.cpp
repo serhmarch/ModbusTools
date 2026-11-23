@@ -197,7 +197,7 @@ QList<MBSETTINGS> mbCoreMbMap::parse(const QByteArray &data, QString *name, QStr
                 continue;
             MBSETTINGS sets;
             sets[s.address] = adr;
-            sets[s.format ] = mb::enumFormatKey(mb::Bool);
+            sets[s.format ] = mb::enumFormatKey(mb::Bit);
             sets[s.comment] = describe(r);
             items.append(sets);
             continue;

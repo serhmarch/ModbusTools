@@ -334,7 +334,7 @@ Q_FLAG_NS(LogFlags)
 
 enum DataType
 {
-    Bit,
+    Bool,
     Int8,
     UInt8,
     Int16,
@@ -379,7 +379,8 @@ MB_ENUM_DECL_EXPORT(DigitalFormat)
 
 enum Format
 {
-    Bool,
+    Bit,
+    BitField,
     Bin16,
     Oct16,
     Dec16,
@@ -542,7 +543,7 @@ IntColorMap toColorMap(const QVariant &v);
 template<typename T>
 constexpr mb::DataType dataTypeFromT()
 {
-    return std::is_same_v<T, bool   > ? mb::Bit     :
+    return std::is_same_v<T, bool   > ? mb::Bool    :
            std::is_same_v<T, qint8  > ? mb::Int8    :
            std::is_same_v<T, quint8 > ? mb::UInt8   :
            std::is_same_v<T, qint16 > ? mb::Int16   :
@@ -646,7 +647,7 @@ MBTOOLS_EXPORT void swapRegisters64(void *buff, RegisterOrder order);
 
 MBTOOLS_EXPORT QByteArray toByteArray(const QVariant &v,
                                  mb::Format format,
-                                 Modbus::MemoryType memoryType,
+                                 Modbus::Address address,
                                  mb::SwapData swapBytes,
                                  mb::RegisterOrder registerOrder,
                                  mb::DigitalFormat byteArrayFormat,
@@ -657,7 +658,7 @@ MBTOOLS_EXPORT QByteArray toByteArray(const QVariant &v,
 
 MBTOOLS_EXPORT QVariant toVariant(const QByteArray &v,
                              mb::Format format,
-                             Modbus::MemoryType memoryType,
+                             Modbus::Address address,
                              mb::SwapData swapBytes,
                              mb::RegisterOrder registerOrder,
                              mb::DigitalFormat byteArrayFormat,

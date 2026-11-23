@@ -58,6 +58,7 @@ mbCoreDialogDataViewItem::mbCoreDialogDataViewItem(QWidget *parent) :
     const mbCoreDataViewItem::Defaults &d = mbCoreDataViewItem::Defaults::instance();
 
     m_addressWidget = new mbCoreAddressWidget();
+    m_bitFieldLength = 1;
     m_variableLength = d.variableLength;
     setNonDefaultByteArraySeparator(d.byteArraySeparator);
     m_formatLast = static_cast<mb::Format>(-1);
@@ -157,7 +158,7 @@ MBSETTINGS mbCoreDialogDataViewItem::cachedSettings() const
 
     mb::Address adr = modbusAddress();
 
-    m[prefix+vs.address         ] = mb::toInt(adr);
+    m[prefix+vs.address         ] = adr.toString<QString>(Modbus::Address::Notation_Default);
     m[prefix+vs.device          ] = m_ui.cmbDevice->currentText();
     m[prefix+vs.variableLength  ] = m_variableLength;
     m[prefix+ds.count           ] = m_ui.spCount->value();
@@ -189,8 +190,10 @@ void mbCoreDialogDataViewItem::setCachedSettings(const MBSETTINGS &m)
         setModbusAddress(it.value());
     }
 
-    it = m.find(prefix+vs.device            ); if (it != end) m_ui.cmbDevice->setCurrentText(it.value().toString());
     it = m.find(prefix+vs.format            ); if (it != end) fillFormFormat            (it.value());
+    //it = m.find(prefix+vs.bitOffset         ); if (it != end) m_addressWidget->setBitOffset(it.value().toInt());
+    //it = m.find(prefix+vs.bitFieldLength    ); if (it != end) setBitFieldLength         (it.value().toInt());
+    it = m.find(prefix+vs.device            ); if (it != end) m_ui.cmbDevice->setCurrentText(it.value().toString());
     it = m.find(prefix+vs.variableLength    ); if (it != end) setVariableLength         (it.value().toInt());
     it = m.find(prefix+ds.count             ); if (it != end) m_ui.spCount->setValue    (it.value().toInt());
     it = m.find(prefix+vs.swapBytes         ); if (it != end) fillFormSwapBytes         (it.value());
@@ -254,6 +257,8 @@ void mbCoreDialogDataViewItem::fillForm(const MBSETTINGS &settings)
         }
 
         it = settings.find(sItem.format            ); if (it != end) fillFormFormat            (it.value());
+        //it = settings.find(sItem.bitOffset         ); if (it != end) m_addressWidget->setBitOffset(it.value().toInt());
+        //it = settings.find(sItem.bitFieldLength    ); if (it != end) setBitFieldLength         (it.value().toInt());
         it = settings.find(sItem.variableLength    ); if (it != end) setVariableLength         (it.value().toInt());
         it = settings.find(sItem.swapBytes         ); if (it != end) fillFormSwapBytes         (it.value());
         it = settings.find(sItem.registerOrder     ); if (it != end) fillFormRegisterOrder     (it.value());
@@ -456,7 +461,7 @@ void mbCoreDialogDataViewItem::fillData(MBSETTINGS &settings) const
     mb::Address adr = this->modbusAddress();
     mb::Format format = mb::enumFormatValueByIndex(m_ui.cmbFormat->currentIndex());
     settings[sItem.device] =  QVariant::fromValue<void*>(project->deviceCore(m_ui.cmbDevice->currentIndex()));
-    settings[sItem.address] = mb::toInt(adr);
+    settings[sItem.address] = adr.toString<QString>(Modbus::Address::Notation_Default);
     switch (format)
     {
     case mb::ByteArray:
@@ -533,6 +538,30 @@ void mbCoreDialogDataViewItem::fillDataStringEncoding(MBSETTINGS &settings, cons
         settings[key] = cmb->currentText();
 }
 
+mb::Format mbCoreDialogDataViewItem::format() const
+{
+    return mb::enumFormatValueByIndex(m_ui.cmbFormat->currentIndex());
+}
+
+int mbCoreDialogDataViewItem::bitFieldLength() const
+{
+    auto f = format();
+    switch (f)
+    {
+    case mb::BitField:
+        return m_addressWidget->bitFieldLength();
+    default:
+        return m_bitFieldLength;
+    }
+}
+
+void mbCoreDialogDataViewItem:: setBitFieldLength(int len)
+{
+    m_bitFieldLength = len;
+    if (format() == mb::BitField)
+        m_addressWidget->setBitFieldLength(len);
+}
+
 void mbCoreDialogDataViewItem::setNonDefaultByteArraySeparator(const QString &s) const
 {
     m_nonDefaultByteArraySeparator = mb::makeEscapeSequnces(s);
@@ -560,7 +589,9 @@ mb::Address mbCoreDialogDataViewItem::modbusAddress() const
 
 void mbCoreDialogDataViewItem::setModbusAddress(const QVariant &v)
 {
-    m_addressWidget->setAddress(mb::toAddress(v.toInt()));
+    auto adr = mb::toAddress(v.toString());
+    m_addressWidget->setAddress(adr);
+    formatChanged(m_ui.cmbFormat->currentIndex());
 }
 
 void mbCoreDialogDataViewItem::setModbusAddresNotation(int notation)
@@ -618,10 +649,42 @@ void mbCoreDialogDataViewItem::adrTypeChanged(int i)
 void mbCoreDialogDataViewItem::formatChanged(int i)
 {
     mb::Format f = mb::enumFormatValueByIndex(i);
+    auto adrType = m_addressWidget->getAddress().type();
+
+    if (((m_formatLast == mb::ByteArray) || (m_formatLast == mb::String)) && !((f == mb::ByteArray) || (f == mb::String)))
+    {
+        //m_variableLength = m_ui.spLength->value();
+        m_ui.spLength->disconnect(this);
+    }
+    else if (m_formatLast == mb::BitField && f != mb::BitField) 
+    {
+        m_bitFieldLength = m_addressWidget->bitFieldLength();
+    }
+
+    bool en;
     switch (f)
     {
+    case mb::Bit:
+        en = (adrType == Modbus::Memory_3x || adrType == Modbus::Memory_4x);
+        m_addressWidget->setBitVisible(en);
+        m_addressWidget->setBitOffsetEnabled(en);
+        m_addressWidget->setBitFieldLengthEnabled(false);
+        m_addressWidget->setBitFieldLength(1);
+        break;
+    case mb::BitField:
+        if (m_formatLast != mb::BitField)
+        {
+            m_addressWidget->setBitFieldLength(m_bitFieldLength);
+        }
+        en = (adrType == Modbus::Memory_3x || adrType == Modbus::Memory_4x);
+        m_addressWidget->setBitVisible(en);
+        m_addressWidget->setBitOffsetEnabled(en);
+        m_addressWidget->setBitFieldLengthVisible(true);
+        m_addressWidget->setBitFieldLengthEnabled(true);
+        break;
     case mb::ByteArray:
     case mb::String:
+        m_addressWidget->setBitVisible(false);
         if ((m_formatLast != mb::ByteArray) && (m_formatLast != mb::String))
         {
             this->connect(m_ui.spLength, SIGNAL(valueChanged(int)), SLOT(lengthChanged(int)));
@@ -630,16 +693,20 @@ void mbCoreDialogDataViewItem::formatChanged(int i)
         m_ui.spLength->setValue(m_variableLength);
         break;
     default:
-        if ((m_formatLast == mb::ByteArray) || (m_formatLast == mb::String))
-        {
-            //m_variableLength = m_ui.spLength->value();
-            m_ui.spLength->disconnect(this);
-        }
+        m_addressWidget->setBitVisible(false);
         m_ui.spLength->setValue(static_cast<int>(mb::sizeofFormat(f)));
         m_ui.spLength->setEnabled(false);
+        m_addressWidget->setBitOffsetEnabled(false);
+        m_addressWidget->setBitFieldLengthEnabled(false);
         break;
     }
+
     m_formatLast = f;
+}
+
+void mbCoreDialogDataViewItem::bitFieldLengthChanged(int i)
+{
+    m_bitFieldLength = i;
 }
 
 void mbCoreDialogDataViewItem::lengthChanged(int i)

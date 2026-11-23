@@ -1,8 +1,10 @@
 #include "core_addresswidget.h"
 
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QComboBox>
 #include <QSpinBox>
+#include <QLabel>
 
 #include <mbcore.h>
 
@@ -10,6 +12,19 @@ mbCoreAddressWidget::mbCoreAddressWidget(QWidget *parent) : QWidget(parent)
 {
     m_cmbAdrType = new QComboBox(this);
     m_spAddress  = new SpinBox(this);
+
+    m_lblBitOffset = new QLabel(tr("Bit"), this);
+    m_spBitOffset = new QSpinBox(this);
+    m_spBitOffset->setMinimum(0);
+    m_spBitOffset->setMaximum(15);
+    m_spBitOffset->setValue(0);
+    
+    m_lblBitFieldLength = new QLabel(tr("Len"), this);
+    m_spBitFieldLength = new QSpinBox(this);
+    m_spBitFieldLength->setMinimum(1);
+    m_spBitFieldLength->setMaximum(16);
+    m_spBitFieldLength->setValue(1);
+
     m_notation = mb::Address::Notation_Default;
 
     QSizePolicy sizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
@@ -28,13 +43,34 @@ mbCoreAddressWidget::mbCoreAddressWidget(QWidget *parent) : QWidget(parent)
     m_spAddress->setMinimumWidth(70);
     setAddressNotation(m_notation);
 
-    QHBoxLayout *layout = new QHBoxLayout(this);
+    QHBoxLayout *layout = new QHBoxLayout();
     layout->setSpacing(1);
     layout->setContentsMargins(0,0,0,0);
     layout->addWidget(m_cmbAdrType);
     layout->addWidget(m_spAddress);
     layout->setStretch(0, 0);
     layout->setStretch(1, 1);
+
+    QHBoxLayout *layoutBit = new QHBoxLayout();
+    layoutBit->setSpacing(1);
+    layoutBit->setContentsMargins(0,0,0,0);
+    layoutBit->addWidget(m_lblBitOffset);
+    layoutBit->addWidget(m_spBitOffset);
+    layoutBit->addWidget(m_lblBitFieldLength);
+    layoutBit->addWidget(m_spBitFieldLength);
+    layoutBit->setStretch(0, 0);
+    layoutBit->setStretch(1, 1);
+    layoutBit->setStretch(2, 0);
+    layoutBit->setStretch(3, 1);
+
+    QVBoxLayout *mainLayout = new QVBoxLayout();
+    mainLayout->setSpacing(5);
+    mainLayout->setContentsMargins(2,2,2,2);
+    mainLayout->addLayout(layout);
+    mainLayout->addLayout(layoutBit);
+    setLayout(mainLayout);
+
+    setBitVisible(false);
 }
 
 bool mbCoreAddressWidget::isEnabledAddressType() const
@@ -84,6 +120,10 @@ mb::Address mbCoreAddressWidget::getAddress() const
         adr.setNumber(static_cast<quint16>(m_spAddress->value()));
         break;
     }
+    if (isBitOffsetEnabled())
+        adr.setBitOffset(static_cast<quint8>(m_spBitOffset->value()));
+    if (isBitFieldLengthEnabled())
+        adr.setBitFieldLen(static_cast<quint8>(m_spBitFieldLength->value()));
     return adr;
 }
 
@@ -115,6 +155,56 @@ void mbCoreAddressWidget::setAddress(const mb::Address &adr)
         m_spAddress->setValue(adr.number());
         break;
     }
+
+    if (adr.isBitOffsetEnabled())
+        m_spBitOffset->setValue(adr.bitOffset());
+    if (adr.isBitFieldLenEnabled())
+        m_spBitFieldLength->setValue(adr.bitFieldLen());
+}
+
+int mbCoreAddressWidget::bitOffset() const
+{
+    return m_spBitOffset->value();
+}
+
+void mbCoreAddressWidget::setBitOffset(int offset)
+{
+    m_spBitOffset->setValue(offset % 16);
+}
+
+int mbCoreAddressWidget::bitFieldLength() const
+{
+    return m_spBitFieldLength->value();
+}
+
+void mbCoreAddressWidget::setBitFieldLength(int len)
+{
+    m_spBitFieldLength->setValue(len);
+}
+
+bool mbCoreAddressWidget::isBitVisible() const
+{
+    return isBitOffsetVisible() || isBitFieldLengthVisible();
+}
+
+bool mbCoreAddressWidget::isBitOffsetVisible() const
+{
+    return m_spBitOffset->isVisible();
+}
+
+bool mbCoreAddressWidget::isBitFieldLengthVisible() const
+{
+    return m_spBitFieldLength->isVisible();
+}
+
+bool mbCoreAddressWidget::isBitOffsetEnabled() const
+{
+    return m_spBitOffset->isEnabled();
+}
+
+bool mbCoreAddressWidget::isBitFieldLengthEnabled() const
+{
+    return m_spBitFieldLength->isEnabled();
 }
 
 void mbCoreAddressWidget::setAddressNotation(int notation)
@@ -164,6 +254,34 @@ void mbCoreAddressWidget::setAddressType(int type)
         m_cmbAdrType->setCurrentIndex(3);
         break;
     }
+}
+
+void mbCoreAddressWidget::setBitVisible(bool visible)
+{
+    setBitOffsetVisible(visible);
+    setBitFieldLengthVisible(visible);
+}
+
+void mbCoreAddressWidget::setBitOffsetVisible(bool visible)
+{
+    m_lblBitOffset->setVisible(visible);
+    m_spBitOffset->setVisible(visible);
+}
+
+void mbCoreAddressWidget::setBitFieldLengthVisible(bool visible)
+{
+    m_lblBitFieldLength->setVisible(visible);
+    m_spBitFieldLength->setVisible(visible);
+}
+
+void mbCoreAddressWidget::setBitOffsetEnabled(bool enable)
+{
+    m_spBitOffset->setEnabled(enable);
+}
+
+void mbCoreAddressWidget::setBitFieldLengthEnabled(bool enable)
+{
+    m_spBitFieldLength->setEnabled(enable);
 }
 
 mbCoreAddressWidget::SpinBox::SpinBox(QWidget *parent) : QSpinBox(parent)

@@ -90,6 +90,7 @@ mbCoreDataViewItem::mbCoreDataViewItem(QObject *parent) : QObject(parent)
     m_stringEncoding              = d.stringEncoding;
 
     m_isDefaultStringEncoding = true;
+
 }
 
 void mbCoreDataViewItem::setDeviceCore(mbCoreDevice * device)
@@ -109,28 +110,35 @@ void mbCoreDataViewItem::setDeviceCore(mbCoreDevice * device)
 
 int mbCoreDataViewItem::bitLength() const
 {
-    switch (m_address.type())
+    switch (m_format)
     {
-    case Modbus::Memory_0x:
-    case Modbus::Memory_1x:
-        if (m_format == mb::Bool)
-            return 1;
-        break;
+    case mb::Bit:
+        return 1;
+    case mb::BitField:
+        return m_address.bitFieldLen();
     default:
-        break;
+        return MB_BYTE_SZ_BITES * byteLength();
     }
-    return MB_BYTE_SZ_BITES * byteLength();
 }
 
 int mbCoreDataViewItem::byteLength() const
 {
     switch (m_format)
     {
-    case mb::Bool:
+    case mb::Bit:
         if ((m_address.type() == Modbus::Memory_0x) || (m_address.type() == Modbus::Memory_1x))
             return 0;
         else
             return 2;
+    case mb::BitField:
+        switch (m_address.type())
+        {
+        case Modbus::Memory_0x:
+        case Modbus::Memory_1x:
+            return (m_address.bitFieldLen()+7)/8;
+        default:
+            return (m_address.bitFieldLen()-1)/8 + 1;
+        }
     case mb::ByteArray:
     case mb::String:
         return m_variableLength;
@@ -173,6 +181,8 @@ void mbCoreDataViewItem::setAddress(Modbus::MemoryType type, quint16 offset)
 void mbCoreDataViewItem::setFormat(mb::Format format)
 {
     m_format = format;
+    m_address.setBitOffsetEnabled(format == mb::Bit || format == mb::BitField);
+    m_address.setBitFieldLenEnabled(format == mb::BitField);
     Q_EMIT changed();
 }
 
@@ -295,7 +305,7 @@ MBSETTINGS mbCoreDataViewItem::settings() const
 
     MBSETTINGS p;
     p[s.device            ] = QVariant::fromValue<void*>(deviceCore());
-    p[s.address           ] = addressInt();
+    p[s.address           ] = addressStr();
     p[s.format            ] = mb::enumKey(format());
     p[s.comment           ] = comment();
     p[s.variableLength    ] = variableLength();
@@ -331,7 +341,7 @@ bool mbCoreDataViewItem::setSettings(const MBSETTINGS &settings)
     if (it != end)
     {
         QVariant var = it.value();
-        setAddress(var.toInt());
+        setAddress(var.toString());
     }
 
     it = settings.find(s.comment);
@@ -424,7 +434,7 @@ QByteArray mbCoreDataViewItem::toByteArray(const QVariant &value) const
 {
     return mb::toByteArray(value,
                            m_format,
-                           m_address.type(),
+                           m_address,
                            getSwapBytes(),
                            getRegisterOrder(),
                            m_byteArrayFormat,
@@ -442,7 +452,7 @@ QVariant mbCoreDataViewItem::toVariant(const QByteArray &v) const
 
     return mb::toVariant(data,
                          m_format,
-                         m_address.type(),
+                         m_address,
                          getSwapBytes(),
                          getRegisterOrder(),
                          m_byteArrayFormat,

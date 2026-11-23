@@ -39,6 +39,8 @@ mbServerDialogDataViewItem::mbServerDialogDataViewItem(QWidget *parent) :
     ui->setupUi(this);
 
     m_ui.cmbDevice                         = ui->cmbDevice                        ;
+    //m_ui.spBitOffset                       = ui->spBitOffset                      ;
+    //m_ui.spBitFieldLength                  = ui->spBitFieldLength                 ;
     m_ui.spCount                           = ui->spCount                          ;
     m_ui.cmbFormat                         = ui->cmbFormat                        ;
     m_ui.spLength                          = ui->spLength                         ;

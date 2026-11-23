@@ -80,6 +80,10 @@ protected:
     void fillDataStringLengthType(MBSETTINGS &settings, const QString &key) const;
     void fillDataStringEncoding(MBSETTINGS &settings, const QString &key) const;
 
+    mb::Format format() const;
+    int bitFieldLength() const;
+    void setBitFieldLength(int len);
+
 protected:
     virtual void fillFormEditInner(const MBSETTINGS &settings);
     virtual void fillFormNewInner(const MBSETTINGS &settings);
@@ -94,6 +98,7 @@ protected Q_SLOTS:
     void deviceChanged(int i);
     void adrTypeChanged(int i);
     void formatChanged(int i);
+    void bitFieldLengthChanged(int i);  
     void lengthChanged(int i);
     void togleDefaultByteArraySeparator();
 
@@ -106,6 +111,7 @@ protected:
 protected:
     mb::Format m_formatLast;
     int m_variableLength;
+    int m_bitFieldLength;
     mutable QString m_nonDefaultByteArraySeparator;
 
     struct

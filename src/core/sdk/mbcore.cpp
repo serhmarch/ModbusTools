@@ -851,7 +851,7 @@ void swapRegisters64(void *buff, RegisterOrder order)
     }
 }
 
-QByteArray toByteArray(const QVariant &value, Format format, Modbus::MemoryType memoryType, SwapData swapBytes, RegisterOrder registerOrder, DigitalFormat byteArrayFormat, const StringEncoding &stringEncoding, StringLengthType stringLengthType, const QString &byteArraySeparator, int variableLength)
+QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address address, SwapData swapBytes, RegisterOrder registerOrder, DigitalFormat byteArrayFormat, const StringEncoding &stringEncoding, StringLengthType stringLengthType, const QString &byteArraySeparator, int variableLength)
 {
     bool ok;
     char v[sizeof(qint64)];
@@ -860,18 +860,38 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::MemoryType 
 
     switch (format)
     {
-    case Bool:
-        *v = value.toBool();
-        switch (memoryType)
+    case Bit:
+        switch (address.type())
         {
         case Modbus::Memory_3x:
         case Modbus::Memory_4x:
+            if (value.toBool())
+                *reinterpret_cast<quint16*>(v) = static_cast<quint16>(1 << address.bitOffset());
+            else
+                *reinterpret_cast<quint16*>(v) = static_cast<quint16>(0);
             sz = sizeof(quint16);
             break;
         default:
+            *v = value.toBool();
             sz = sizeof(bool);
             break;
         }
+        break;
+    case BitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>((value.toUInt() & m) << address.bitOffset());
+            break;
+        default:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toUInt() & m);
+            break;
+        }
+        sz = sizeof(quint16);
+    }
         break;
     case Bin16:
         *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toString().toUShort(&ok, 2));
@@ -1045,6 +1065,7 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::MemoryType 
             else if (data.length() > cBytes)
                 data = data.left(cBytes);
         }
+        auto memoryType = address.type();
         if ((data.length() & 1) && ((memoryType == Modbus::Memory_3x) || (memoryType == Modbus::Memory_4x)))// data len is odd number
             data.append(1, '\0');
     }
@@ -1070,7 +1091,7 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::MemoryType 
 }
 
 // TODO: swapBytes count
-QVariant toVariant(const QByteArray &data, Format format, Modbus::MemoryType memoryType, SwapData swapBytes, RegisterOrder registerOrder, DigitalFormat byteArrayFormat, const StringEncoding &stringEncoding, StringLengthType stringLengthType, const QString &byteArraySeparator, int variableLength)
+QVariant toVariant(const QByteArray &data, Format format, Modbus::Address address, SwapData swapBytes, RegisterOrder registerOrder, DigitalFormat byteArrayFormat, const StringEncoding &stringEncoding, StringLengthType stringLengthType, const QString &byteArraySeparator, int variableLength)
 {
     QVariant value;
     const void *buff = data.constData();
@@ -1083,17 +1104,32 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::MemoryType mem
     }
     switch (format)
     {
-    case Bool:
-        switch (memoryType)
+    case Bit:
+        switch (address.type())
         {
         case Modbus::Memory_3x:
         case Modbus::Memory_4x:
-            value = static_cast<int>(*reinterpret_cast<const quint16*>(buff) != 0);
+            value = static_cast<quint16>(*reinterpret_cast<const quint16*>(buff) & (1 << address.bitOffset())) != 0;
             break;
         default:
-            value = *reinterpret_cast<const quint8*>(buff) & 0x1;
+            value = static_cast<bool>(*reinterpret_cast<const quint8*>(buff) & 0x1);
             break;
         }
+        break;
+    case BitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            value = (*reinterpret_cast<const quint16*>(buff) >> address.bitOffset()) & m;
+            break;
+        default:
+            value = *reinterpret_cast<const quint16*>(buff) & m;
+            break;
+        }
+    }
         break;
     case Bin16:
         value = toBinString(*reinterpret_cast<const quint16*>(buff));

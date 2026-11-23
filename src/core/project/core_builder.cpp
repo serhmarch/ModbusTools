@@ -537,6 +537,11 @@ void mbCoreBuilder::fillDomDataViewItem(mbCoreDomDataViewItem *dom, const mbCore
         dom->setDevice(dev->name());
     MBSETTINGS settings = obj->settings();
     settings.remove(mbCoreDataViewItem::Strings::instance().device);
+    // Note: support old `Bool` format which renamed to `Bit` in v0.5.1
+    auto sfmt = settings.value(mbCoreDataViewItem::Strings::instance().format).toString().toLower();
+    if (sfmt == QStringLiteral("bool"))
+        settings[mbCoreDataViewItem::Strings::instance().format] = mb::toString(mb::Bit);
+    //-----------------------------------------------------------------
     dom->setSettings(settings);
 }
 
