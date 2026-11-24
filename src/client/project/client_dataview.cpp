@@ -58,6 +58,17 @@ mbClientDataViewItem::mbClientDataViewItem(QObject *parent) :
     m_cache = toVariant(m_value);
 }
 
+mb::Access mbClientDataViewItem::access() const
+{
+    switch (m_address.type())
+    {
+    case Modbus::Memory_1x:
+    case Modbus::Memory_3x:
+        return mb::Read;
+    }
+    return m_access;
+}
+
 void mbClientDataViewItem::setFormat(mb::Format format)
 {
     QWriteLocker _(&m_lock);

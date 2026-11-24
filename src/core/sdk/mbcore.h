@@ -406,6 +406,17 @@ MB_ENUM_DECL_EXPORT(Format)
 
 MBTOOLS_EXPORT Format toFormat(DigitalFormat digitalFormat);
 
+enum Access
+{
+    Read     = 1,
+    Write    = 2,
+    ReadWrite= 3
+};
+Q_ENUM_NS(Access)
+MB_ENUM_DECL_EXPORT(Access)
+
+inline QString toString(Access access) { return enumAccessKey(access); }
+
 enum SwapData
 {
     DefaultSwapData = -1,

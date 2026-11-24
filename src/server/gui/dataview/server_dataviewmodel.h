@@ -40,6 +40,9 @@ public:
     inline mbServerDataViewItem *item(const QModelIndex &index) const { return reinterpret_cast<mbServerDataViewItem*>(itemCore(index)); }
 
 public:
+    Qt::ItemFlags flags(const QModelIndex &index) const override;
+
+public:
     void refreshValues();
 };
 

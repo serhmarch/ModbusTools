@@ -83,6 +83,13 @@ void mbCoreDialogDataViewItem::initializeBaseUi()
     //m_ui.cmbAdrType->setMinimumWidth(55);
     //setModbusAddresNotation(mbCore::globalCore()->addressNotation());
 
+    // Access
+    cmb = m_ui.cmbAccess;
+    ls = mb::enumAccessKeyList();
+    Q_FOREACH (const QString &s, ls)
+        cmb->addItem(s);
+    cmb->setCurrentText(mb::enumAccessKey(mb::ReadWrite));
+
     // Count
     sp = m_ui.spCount;
     sp->setMinimum(0);
@@ -159,6 +166,7 @@ MBSETTINGS mbCoreDialogDataViewItem::cachedSettings() const
     mb::Address adr = modbusAddress();
 
     m[prefix+vs.address         ] = adr.toString<QString>(Modbus::Address::Notation_Default);
+    m[prefix+vs.access          ] = m_ui.cmbAccess->currentText();
     m[prefix+vs.device          ] = m_ui.cmbDevice->currentText();
     m[prefix+vs.variableLength  ] = m_variableLength;
     m[prefix+ds.count           ] = m_ui.spCount->value();
@@ -190,9 +198,8 @@ void mbCoreDialogDataViewItem::setCachedSettings(const MBSETTINGS &m)
         setModbusAddress(it.value());
     }
 
+    it = m.find(prefix+vs.access            ); if (it != end) fillFormAccess            (it.value());
     it = m.find(prefix+vs.format            ); if (it != end) fillFormFormat            (it.value());
-    //it = m.find(prefix+vs.bitOffset         ); if (it != end) m_addressWidget->setBitOffset(it.value().toInt());
-    //it = m.find(prefix+vs.bitFieldLength    ); if (it != end) setBitFieldLength         (it.value().toInt());
     it = m.find(prefix+vs.device            ); if (it != end) m_ui.cmbDevice->setCurrentText(it.value().toString());
     it = m.find(prefix+vs.variableLength    ); if (it != end) setVariableLength         (it.value().toInt());
     it = m.find(prefix+ds.count             ); if (it != end) m_ui.spCount->setValue    (it.value().toInt());
@@ -256,9 +263,8 @@ void mbCoreDialogDataViewItem::fillForm(const MBSETTINGS &settings)
             setModbusAddress(it.value());
         }
 
+        it = settings.find(sItem.access            ); if (it != end) fillFormAccess            (it.value());
         it = settings.find(sItem.format            ); if (it != end) fillFormFormat            (it.value());
-        //it = settings.find(sItem.bitOffset         ); if (it != end) m_addressWidget->setBitOffset(it.value().toInt());
-        //it = settings.find(sItem.bitFieldLength    ); if (it != end) setBitFieldLength         (it.value().toInt());
         it = settings.find(sItem.variableLength    ); if (it != end) setVariableLength         (it.value().toInt());
         it = settings.find(sItem.swapBytes         ); if (it != end) fillFormSwapBytes         (it.value());
         it = settings.find(sItem.registerOrder     ); if (it != end) fillFormRegisterOrder     (it.value());
@@ -277,6 +283,14 @@ void mbCoreDialogDataViewItem::fillForm(const MBSETTINGS &settings)
         deviceChanged(m_ui.cmbDevice->currentIndex());
         m_ui.spCount->setDisabled(false);
     }
+}
+
+void mbCoreDialogDataViewItem::fillFormAccess(const QVariant &v)
+{
+    bool ok;
+    auto c = mb::enumAccessValue(v, &ok);
+    if (ok)
+        m_ui.cmbAccess->setCurrentText(mb::enumAccessKey(c));
 }
 
 void mbCoreDialogDataViewItem::fillFormFormat(const QVariant &v)
@@ -475,6 +489,7 @@ void mbCoreDialogDataViewItem::fillData(MBSETTINGS &settings) const
         break;
     }
     settings[s.count] = m_ui.spCount->value();
+    fillDataAccess(settings, sItem.access);
     fillDataFormat(settings, sItem.format);
     fillDataSwapBytes(settings, sItem.swapBytes);
     fillDataRegisterOrder(settings, sItem.registerOrder);
@@ -483,6 +498,11 @@ void mbCoreDialogDataViewItem::fillData(MBSETTINGS &settings) const
     fillDataStringLengthType(settings, sItem.stringLengthType);
     fillDataStringEncoding(settings, sItem.stringEncoding);
     fillDataInner(settings);
+}
+
+void mbCoreDialogDataViewItem::fillDataAccess(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = mb::enumAccessValue(m_ui.cmbAccess->currentText());
 }
 
 void mbCoreDialogDataViewItem::fillDataFormat(MBSETTINGS &settings, const QString &key) const

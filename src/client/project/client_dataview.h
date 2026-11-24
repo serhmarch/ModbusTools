@@ -58,7 +58,6 @@ public:
 
 public:
     inline mb::Client::ItemHandle_t handle() const { return const_cast<mb::Client::ItemHandle_t>(this); }
-    inline bool isReadOnly() const { return m_address.type() == Modbus::Memory_1x || m_address.type() == Modbus::Memory_3x; }
 
 public: // settings
     inline mbClientDevice *device() const { return reinterpret_cast<mbClientDevice*>(deviceCore()); }
@@ -67,6 +66,7 @@ public: // settings
     inline int period() const { return m_period; }
     inline void setPeriod(int period) { m_period = period; }
 
+    mb::Access access() const override;
     void setFormat(mb::Format format) override;
     bool isFormatEqualSize(mb::Format format) const;
 

@@ -61,6 +61,7 @@ mbClientDialogDataViewItem::mbClientDialogDataViewItem(QWidget *parent) :
     m_ui.cmbDevice                         = ui->cmbDevice                        ;
   //m_ui.cmbAdrType                        = ui->cmbAdrType                       ;
   //m_ui.spOffset                          = ui->spOffset                         ;
+    m_ui.cmbAccess                         = ui->cmbAccess                        ;
     m_ui.spCount                           = ui->spCount                          ;
     m_ui.cmbFormat                         = ui->cmbFormat                        ;
     m_ui.spLength                          = ui->spLength                         ;

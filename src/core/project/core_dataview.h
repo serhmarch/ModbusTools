@@ -41,6 +41,7 @@ public:
     {
         const QString device            ;
         const QString address           ;
+        const QString access            ;
         const QString format            ;
         const QString comment           ;
         const QString variableLength    ;
@@ -59,6 +60,7 @@ public:
     struct MBTOOLS_EXPORT Defaults
     {
         const int                   address                     ;
+        const mb::Access            access                      ;
         const mb::Format            format                      ;
         const QString               comment                     ;
         const int                   variableLength              ;
@@ -83,6 +85,9 @@ public:
     virtual void setDeviceCore(mbCoreDevice *device);
     inline mbCoreDataView *dataViewCore() const { return m_dataView; }
     inline void setDataViewCore(mbCoreDataView *view) { m_dataView = view; }
+    inline bool isReadOnly() const { return access() == mb::Read; }
+    inline bool isReadOnlyMemory() const { return m_address.type() == Modbus::Memory_1x || m_address.type() == Modbus::Memory_3x; }
+    inline bool isReadOnlyAccess() const { return m_access == mb::Read; }
 
 public:
     int bitLength() const;
@@ -109,6 +114,15 @@ public:
     inline void setBitOffset(quint8 offset) { m_address.setBitOffset(offset); }
     inline quint8 bitFieldLength() const { return m_address.bitFieldLen(); }
     inline void setBitFieldLength(quint8 len) { m_address.setBitFieldLen(len); }
+
+    virtual mb::Access access() const;
+    inline void setAccess(mb::Access a) { m_access = a; }
+    inline QString accessStr() const { return mb::toString(access()); }
+    void setAccessStr(const QString &a);
+    inline mb::Access rawAccess() const { return m_access; }
+    inline void setRawAccess(mb::Access a) { m_access = a; }
+    inline QString rawAccessStr() const { return mb::toString(rawAccess()); }
+    inline void setRawAccessStr(const QString &a) { setAccessStr(a); }
 
     inline mb::Format format() const { return m_format; }
     virtual void setFormat(mb::Format format);
@@ -177,6 +191,7 @@ protected:
     QPointer<mbCoreDevice> m_device;
     mbCoreDataView *m_dataView;
     mb::Address m_address;
+    mb::Access m_access;
     mb::Format m_format;
     QString m_comment;
     int m_variableLength;
@@ -224,6 +239,7 @@ public:
     {
         Device,
         Address,
+        Access,
         Format,
         Comment,
         Value,

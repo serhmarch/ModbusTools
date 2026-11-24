@@ -63,6 +63,7 @@ public:
 
 protected:
     void fillForm(const MBSETTINGS &settings);
+    void fillFormAccess(const QVariant &v);
     void fillFormFormat(const QVariant &v);
     void fillFormSwapBytes(const QVariant &v, mbCoreDevice *dev = nullptr);
     void fillFormRegisterOrder(const QVariant &v, mbCoreDevice *dev = nullptr);
@@ -72,6 +73,7 @@ protected:
     void fillFormStringEncoding(const QVariant &v, mbCoreDevice *dev = nullptr);
 
     void fillData(MBSETTINGS &settings) const;
+    void fillDataAccess(MBSETTINGS &settings, const QString &key) const;
     void fillDataFormat(MBSETTINGS &settings, const QString &key) const;
     void fillDataSwapBytes(MBSETTINGS &settings, const QString &key) const;
     void fillDataRegisterOrder(MBSETTINGS &settings, const QString &key) const;
@@ -117,6 +119,7 @@ protected:
     struct
     {
         QComboBox        *cmbDevice                        ;
+        QComboBox        *cmbAccess                        ;
         QSpinBox         *spCount                          ;
         QComboBox        *cmbFormat                        ;
         QSpinBox         *spLength                         ;

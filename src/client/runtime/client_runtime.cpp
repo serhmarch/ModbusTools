@@ -54,7 +54,7 @@ void mbClientRuntime::createComponents()
         {
             Q_FOREACH (mbClientDataViewItem *item, wl->items())
             {
-                if (item->device())
+                if (item->device() && (item->access() & mb::Read))
                     hashDevices[item->device()].append(item);
             }
         }
@@ -160,8 +160,8 @@ void mbClientRuntime::updateItem(mb::Client::ItemHandle_t handle, const QByteArr
 
 void mbClientRuntime::writeItemData(mb::Client::ItemHandle_t handle, const QByteArray &data)
 {
-    if (!m_items.contains(handle))
-        return;
+    //if (!m_items.contains(handle))
+    //    return;
     mbClientDataViewItem *item = handle;
     mbClientDevice *d = item->device();
     if (!d->isEnabled())

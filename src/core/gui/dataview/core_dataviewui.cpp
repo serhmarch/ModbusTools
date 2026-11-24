@@ -124,6 +124,12 @@ mbCoreDataViewItem *mbCoreDataViewUi::currentItemCore() const
     return m_dataView->itemCore(currentItemIndex());
 }
 
+mbCoreDataViewItem *mbCoreDataViewUi::itemCore(int i) const
+{
+    auto idx = m_proxyModel->index(i, 0);
+    return m_model->itemCore(m_proxyModel->mapToSource(idx));
+}
+
 QList<mbCoreDataViewItem *> mbCoreDataViewUi::selectedItemsCore() const
 {
     QList<mbCoreDataViewItem*> r;

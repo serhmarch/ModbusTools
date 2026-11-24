@@ -59,6 +59,7 @@ public:
     QModelIndex currentItemModelIndex() const;
     int currentItemIndex() const;
     mbCoreDataViewItem *currentItemCore() const;
+    mbCoreDataViewItem *itemCore(int i) const;
     QList<mbCoreDataViewItem*> selectedItemsCore() const;
     void selectItem(mbCoreDataViewItem *item);
     int dataIndex(const QModelIndex &index) const;

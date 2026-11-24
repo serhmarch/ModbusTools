@@ -56,6 +56,7 @@ QVariant mbClientDataViewModel::data(const QModelIndex &index, int role) const
                     return dev->name();
                 break;
             case mbCoreDataView::Address    : return d->addressStr();
+            case mbCoreDataView::Access     : return d->accessStr();
             case mbCoreDataView::Format     : return d->formatStr();
             case mbClientDataView::Period   : return d->period();
             case mbCoreDataView::Comment    : return d->comment();
@@ -111,12 +112,13 @@ Qt::ItemFlags mbClientDataViewModel::flags(const QModelIndex &index) const
     {
     case mbCoreDataView::Device:
     case mbCoreDataView::Address:
+    case mbCoreDataView::Access:
     case mbClientDataView::Period:
         if (!mbClient::global()->isRunning()) // can be editable when it's no polling mode
             f |= Qt::ItemIsEditable;
         break;
     case mbCoreDataView::Value:
-        if (mbClient::global()->isRunning()) // value can be editable only when it's polling mode
+        if (mbClient::global()->isRunning() && !dataView()->item(index.row())->isReadOnly()) // value can be editable only when it's polling mode
             f |= Qt::ItemIsEditable;
         break;
     case mbCoreDataView::Format:

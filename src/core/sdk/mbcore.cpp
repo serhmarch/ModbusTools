@@ -96,6 +96,7 @@ type enum##type##ValueByIndex(int index)                                    \
 MB_ENUM_DEF(DataType)
 MB_ENUM_DEF(DigitalFormat)
 MB_ENUM_DEF(Format)
+MB_ENUM_DEF(Access)
 MB_ENUM_DEF(SwapData)
 MB_ENUM_DEF(RegisterOrder)
 MB_ENUM_DEF(StringLengthType)

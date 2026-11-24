@@ -36,6 +36,23 @@ mbServerDataViewModel::~mbServerDataViewModel()
 {
 }
 
+Qt::ItemFlags mbServerDataViewModel::flags(const QModelIndex &index) const
+{
+    Qt::ItemFlags f = QAbstractItemModel::flags(index);
+    int c = index.column();
+    switch (c)
+    {
+    case mbCoreDataView::Value:
+        if (!dataView()->item(index.row())->isReadOnly())
+            f |= Qt::ItemIsEditable;
+        break;
+    default:
+        f |= Qt::ItemIsEditable;
+        break;
+    }
+    return f;
+}
+
 void mbServerDataViewModel::refreshValues()
 {
     int Column_Value = dataView()->getColumnIndexByType(mbServerDataView::Value);

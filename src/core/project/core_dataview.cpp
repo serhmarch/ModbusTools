@@ -30,6 +30,7 @@
 mbCoreDataViewItem::Strings::Strings() :
     device            (QStringLiteral("device")),
     address           (QStringLiteral("address")),
+    access            (QStringLiteral("access")),
     format            (QStringLiteral("format")),
     comment           (QStringLiteral("comment")),
     variableLength    (QStringLiteral("variableLength")),
@@ -51,6 +52,7 @@ const mbCoreDataViewItem::Strings &mbCoreDataViewItem::Strings::instance()
 
 mbCoreDataViewItem::Defaults::Defaults() :
     address                     (400001),
+    access                      (mb::ReadWrite),
     format                      (mb::Dec16),
     comment                     (QString()),
     variableLength              (20),
@@ -79,6 +81,7 @@ mbCoreDataViewItem::mbCoreDataViewItem(QObject *parent) : QObject(parent)
 
     m_device                      = nullptr;
     m_address                     = mb::toAddress(d.address);
+    m_access                      = d.access;
     m_format                      = d.format;
     m_variableLength              = d.variableLength;
     m_swapBytes                   = d.swapBytes;
@@ -176,6 +179,19 @@ void mbCoreDataViewItem::setAddress(Modbus::MemoryType type, quint16 offset)
 {
     mb::Address adr(type, offset);
     setAddress(adr);
+}
+
+mb::Access mbCoreDataViewItem::access() const
+{
+    return m_access;
+}
+
+void mbCoreDataViewItem::setAccessStr(const QString &a)
+{
+    bool ok;
+    auto v = mb::enumAccessValue(a, &ok);
+    if (ok)
+        setAccess(v);
 }
 
 void mbCoreDataViewItem::setFormat(mb::Format format)
@@ -306,6 +322,7 @@ MBSETTINGS mbCoreDataViewItem::settings() const
     MBSETTINGS p;
     p[s.device            ] = QVariant::fromValue<void*>(deviceCore());
     p[s.address           ] = addressStr();
+    p[s.access            ] = accessStr();
     p[s.format            ] = mb::enumKey(format());
     p[s.comment           ] = comment();
     p[s.variableLength    ] = variableLength();
@@ -342,6 +359,14 @@ bool mbCoreDataViewItem::setSettings(const MBSETTINGS &settings)
     {
         QVariant var = it.value();
         setAddress(var.toString());
+    }
+
+    it = settings.find(s.access);
+    if (it != end)
+    {
+        auto v = mb::enumAccessValue(it.value(), &ok);
+        if (ok)
+            setAccess(v);
     }
 
     it = settings.find(s.comment);
