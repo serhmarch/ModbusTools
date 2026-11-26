@@ -568,18 +568,28 @@ int mbCoreDialogDataViewItem::bitFieldLength() const
     auto f = format();
     switch (f)
     {
-    case mb::BitField:
+    case mb::BinBitField:
+    case mb::OctBitField:
+    case mb::DecBitField:
+    case mb::HexBitField:
         return m_addressWidget->bitFieldLength();
     default:
         return m_bitFieldLength;
     }
 }
 
-void mbCoreDialogDataViewItem:: setBitFieldLength(int len)
+void mbCoreDialogDataViewItem::setBitFieldLength(int len)
 {
     m_bitFieldLength = len;
-    if (format() == mb::BitField)
+    switch(format())
+    {
+    case mb::BinBitField:
+    case mb::OctBitField:
+    case mb::DecBitField:
+    case mb::HexBitField:
         m_addressWidget->setBitFieldLength(len);
+        break;
+    }
 }
 
 void mbCoreDialogDataViewItem::setNonDefaultByteArraySeparator(const QString &s) const
@@ -676,7 +686,7 @@ void mbCoreDialogDataViewItem::formatChanged(int i)
         //m_variableLength = m_ui.spLength->value();
         m_ui.spLength->disconnect(this);
     }
-    else if (m_formatLast == mb::BitField && f != mb::BitField) 
+    else if (isBitFieldFormat(m_formatLast) && !isBitFieldFormat(f)) 
     {
         m_bitFieldLength = m_addressWidget->bitFieldLength();
     }
@@ -691,8 +701,11 @@ void mbCoreDialogDataViewItem::formatChanged(int i)
         m_addressWidget->setBitFieldLengthEnabled(false);
         m_addressWidget->setBitFieldLength(1);
         break;
-    case mb::BitField:
-        if (m_formatLast != mb::BitField)
+    case mb::BinBitField:
+    case mb::OctBitField:
+    case mb::DecBitField:
+    case mb::HexBitField:
+        if (!mb::isBitFieldFormat(m_formatLast))
         {
             m_addressWidget->setBitFieldLength(m_bitFieldLength);
         }

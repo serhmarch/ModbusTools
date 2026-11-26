@@ -380,7 +380,10 @@ MB_ENUM_DECL_EXPORT(DigitalFormat)
 enum Format
 {
     Bit,
-    BitField,
+    BinBitField,
+    OctBitField,
+    DecBitField,
+    HexBitField,
     Bin16,
     Oct16,
     Dec16,
@@ -405,6 +408,8 @@ Q_ENUM_NS(Format)
 MB_ENUM_DECL_EXPORT(Format)
 
 MBTOOLS_EXPORT Format toFormat(DigitalFormat digitalFormat);
+inline bool isBitFormat(Format fmt) { return fmt >= Bit && fmt <= HexBitField; }
+inline bool isBitFieldFormat(Format fmt) { return fmt >= BinBitField && fmt <= HexBitField; }
 
 enum Access
 {
@@ -682,10 +687,19 @@ MBTOOLS_EXPORT QString escapeSequence(const QString &src);
 MBTOOLS_EXPORT QString fromEscapeSequence(const QString &esc);
 
 template<class T>
+inline QString toBinString(T value, int c) { return Modbus::toBinString<QString, T>(value, c); }
+
+template<class T>
 inline QString toBinString(T value) { return Modbus::toBinString<QString, T>(value); }
 
 template<class T>
+inline QString toOctString(T value, int c) { return Modbus::toOctString<QString, T>(value, c); }
+
+template<class T>
 inline QString toOctString(T value) { return Modbus::toOctString<QString, T>(value); }
+
+template<class T>
+inline QString toHexString(T value, int c) { return Modbus::toHexString<QString, T>(value, c); }
 
 template<class T>
 inline QString toHexString(T value) { return Modbus::toHexString<QString, T>(value); }

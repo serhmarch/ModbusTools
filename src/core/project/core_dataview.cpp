@@ -117,7 +117,10 @@ int mbCoreDataViewItem::bitLength() const
     {
     case mb::Bit:
         return 1;
-    case mb::BitField:
+    case mb::BinBitField:
+    case mb::OctBitField:
+    case mb::DecBitField:
+    case mb::HexBitField:
         return m_address.bitFieldLen();
     default:
         return MB_BYTE_SZ_BITES * byteLength();
@@ -133,7 +136,10 @@ int mbCoreDataViewItem::byteLength() const
             return 0;
         else
             return 2;
-    case mb::BitField:
+    case mb::BinBitField:
+    case mb::OctBitField:
+    case mb::DecBitField:
+    case mb::HexBitField:
         switch (m_address.type())
         {
         case Modbus::Memory_0x:
@@ -197,8 +203,8 @@ void mbCoreDataViewItem::setAccessStr(const QString &a)
 void mbCoreDataViewItem::setFormat(mb::Format format)
 {
     m_format = format;
-    m_address.setBitOffsetEnabled(format == mb::Bit || format == mb::BitField);
-    m_address.setBitFieldLenEnabled(format == mb::BitField);
+    m_address.setBitOffsetEnabled(mb::isBitFormat(format));
+    m_address.setBitFieldLenEnabled(mb::isBitFieldFormat(format));
     Q_EMIT changed();
 }
 

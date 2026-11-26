@@ -878,7 +878,39 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address add
             break;
         }
         break;
-    case BitField:
+    case BinBitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>((value.toString().toUShort(&ok, 2) & m) << address.bitOffset());
+            break;
+        default:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toString().toUShort(&ok, 2) & m);
+            break;
+        }
+        sz = sizeof(quint16);
+    }
+        break;
+    case OctBitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>((value.toString().toUShort(&ok, 8) & m) << address.bitOffset());
+            break;
+        default:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toString().toUShort(&ok, 8) & m);
+            break;
+        }
+        sz = sizeof(quint16);
+    }
+        break;
+    case DecBitField:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -889,6 +921,22 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address add
             break;
         default:
             *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toUInt() & m);
+            break;
+        }
+        sz = sizeof(quint16);
+    }
+        break;
+    case HexBitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>((value.toString().toUShort(&ok, 16) & m) << address.bitOffset());
+            break;
+        default:
+            *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toString().toUShort(&ok, 16) & m);
             break;
         }
         sz = sizeof(quint16);
@@ -1117,7 +1165,37 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::Address addres
             break;
         }
         break;
-    case BitField:
+    case BinBitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            value = toBinString((*reinterpret_cast<const quint16*>(buff) >> address.bitOffset()) & m, address.bitFieldLen());
+            break;
+        default:
+            value = toBinString(*reinterpret_cast<const quint16*>(buff) & m, address.bitFieldLen());
+            break;
+        }
+    }
+        break;
+    case OctBitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            value = toOctString((*reinterpret_cast<const quint16*>(buff) >> address.bitOffset()) & m, (address.bitFieldLen()+2)/3);
+            break;
+        default:
+            value = toOctString(*reinterpret_cast<const quint16*>(buff) & m, (address.bitFieldLen()+2)/3);
+            break;
+        }
+    }
+        break;
+    case DecBitField:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -1128,6 +1206,21 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::Address addres
             break;
         default:
             value = *reinterpret_cast<const quint16*>(buff) & m;
+            break;
+        }
+    }
+        break;
+    case HexBitField:
+    {
+        quint16 m = (1 << address.bitFieldLen()) - 1;
+        switch (address.type())
+        {
+        case Modbus::Memory_3x:
+        case Modbus::Memory_4x:
+            value = toHexString((*reinterpret_cast<const quint16*>(buff) >> address.bitOffset()) & m, (address.bitFieldLen()+3)/4);
+            break;
+        default:
+            value = toHexString(*reinterpret_cast<const quint16*>(buff) & m, (address.bitFieldLen()+3)/4);
             break;
         }
     }
