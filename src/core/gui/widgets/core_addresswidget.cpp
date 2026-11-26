@@ -71,6 +71,8 @@ mbCoreAddressWidget::mbCoreAddressWidget(QWidget *parent) : QWidget(parent)
     setLayout(mainLayout);
 
     setBitVisible(false);
+
+    connect(m_cmbAdrType, SIGNAL(currentIndexChanged(int)), this, SLOT(addressTypeIndexChanged(int)));
 }
 
 bool mbCoreAddressWidget::isEnabledAddressType() const
@@ -129,21 +131,7 @@ mb::Address mbCoreAddressWidget::getAddress() const
 
 void mbCoreAddressWidget::setAddress(const mb::Address &adr)
 {
-    switch (adr.type())
-    {
-    case Modbus::Memory_0x:
-        m_cmbAdrType->setCurrentIndex(0);
-        break;
-    case Modbus::Memory_1x:
-        m_cmbAdrType->setCurrentIndex(1);
-        break;
-    case Modbus::Memory_3x:
-        m_cmbAdrType->setCurrentIndex(2);
-        break;
-    default:
-        m_cmbAdrType->setCurrentIndex(3);
-        break;
-    }
+    setAddressType(adr.type());
 
     switch (m_notation)
     {
@@ -282,6 +270,17 @@ void mbCoreAddressWidget::setBitOffsetEnabled(bool enable)
 void mbCoreAddressWidget::setBitFieldLengthEnabled(bool enable)
 {
     m_spBitFieldLength->setEnabled(enable);
+}
+
+void mbCoreAddressWidget::addressTypeIndexChanged(int index)
+{
+    switch (index)
+    {
+    case 0: Q_EMIT(addressTypeChanged(Modbus::Memory_0x)); break;
+    case 1: Q_EMIT(addressTypeChanged(Modbus::Memory_1x)); break;
+    case 2: Q_EMIT(addressTypeChanged(Modbus::Memory_3x)); break;
+    case 3: Q_EMIT(addressTypeChanged(Modbus::Memory_4x)); break;
+    }
 }
 
 mbCoreAddressWidget::SpinBox::SpinBox(QWidget *parent) : QSpinBox(parent)

@@ -54,8 +54,13 @@ private:
     void fillFormNewInner(const MBSETTINGS &settings) override;
     void fillDataInner(MBSETTINGS &settings) const override;
 
+private Q_SLOTS:
+    void setAddressType(int type);
+
 private:
     Ui::mbClientDialogDataViewItem *ui;
+    int m_lastWriteableIndex;
+    int m_lastAddressType;
 };
 
 #endif // CLIENT_DIALOGDATAVIEWITEM_H

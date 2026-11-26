@@ -27,6 +27,7 @@
 #include <client.h>
 #include <project/client_project.h>
 #include <project/client_device.h>
+#include <project/client_dataview.h>
 
 #include "client_dataviewui.h"
 #include "client_dataviewmodel.h"
@@ -34,4 +35,27 @@
 mbClientDataViewDelegate::mbClientDataViewDelegate(mbClientDataViewUi *ui, QObject *parent) :
     mbCoreDataViewDelegate(ui, parent)
 {
+}
+
+QWidget *mbClientDataViewDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const
+{
+    int type = m_ui->getColumnTypeByIndex(index);
+    switch (type)
+    {
+    case mbCoreDataView::Access:
+    {
+        QStringList ls;
+        QComboBox *cmb = new QComboBox(parent);
+        auto d = m_ui->itemCore(index.row());
+        if (d->isReadOnlyMemory())
+            ls.append(mb::toString(mb::Read));
+        else
+            ls = mb::enumAccessKeyList();
+        Q_FOREACH (const QString &s, ls)
+            cmb->addItem(s);
+        return cmb;
+    }
+    default:
+        return mbCoreDataViewDelegate::createEditor(parent, option, index);
+    }
 }

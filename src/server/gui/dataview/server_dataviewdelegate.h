@@ -32,6 +32,9 @@ class mbServerDataViewDelegate : public mbCoreDataViewDelegate
     Q_OBJECT
 public:
     mbServerDataViewDelegate(mbServerDataViewUi *ui, QObject *parent = nullptr);
+
+public:
+    QWidget* createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index ) const override;
 };
 
 

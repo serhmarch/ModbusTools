@@ -59,19 +59,6 @@ QWidget *mbCoreDataViewDelegate::createEditor(QWidget *parent, const QStyleOptio
     int type = m_ui->getColumnTypeByIndex(index);
     switch (type)
     {
-    case mbCoreDataView::Access:
-    {
-        QStringList ls;
-        QComboBox *cmb = new QComboBox(parent);
-        auto d = m_ui->itemCore(index.row());
-        if (d->isReadOnlyMemory())
-            ls.append(mb::toString(mb::Read));
-        else
-            ls = mb::enumAccessKeyList();
-        Q_FOREACH (const QString &s, ls)
-            cmb->addItem(s);
-        return cmb;
-    }
     case mbCoreDataView::Device:
     {
         QComboBox *cmb = new QComboBox(parent);

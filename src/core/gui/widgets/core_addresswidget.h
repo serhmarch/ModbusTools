@@ -32,6 +32,9 @@ public:
     bool isBitOffsetEnabled() const;
     bool isBitFieldLengthEnabled() const;
 
+Q_SIGNALS:
+    void addressTypeChanged(int type);
+
 public Q_SLOTS:
     void setAddressNotation(int notation);
     void setAddressType(int type);
@@ -40,6 +43,9 @@ public Q_SLOTS:
     void setBitFieldLengthVisible(bool visible);
     void setBitOffsetEnabled(bool enable);
     void setBitFieldLengthEnabled(bool enable);
+
+private Q_SLOTS:
+    void addressTypeIndexChanged(int index);
 
 private:
     class SpinBox : public QSpinBox

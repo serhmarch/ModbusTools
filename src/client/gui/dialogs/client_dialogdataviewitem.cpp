@@ -47,6 +47,8 @@ mbClientDialogDataViewItem::mbClientDialogDataViewItem(QWidget *parent) :
     ui(new Ui::mbClientDialogDataViewItem)
 {
     ui->setupUi(this);
+    m_lastWriteableIndex = -1;
+    m_lastAddressType = -1;
 
     const mbClientDataViewItem::Defaults &d = mbClientDataViewItem::Defaults::instance();
 
@@ -77,6 +79,8 @@ mbClientDialogDataViewItem::mbClientDialogDataViewItem(QWidget *parent) :
 
     qobject_cast<QFormLayout*>(ui->tabParameters->layout())->setWidget(1, QFormLayout::FieldRole, m_addressWidget);
     initializeBaseUi();
+    connect(m_addressWidget, SIGNAL(addressTypeChanged(int)), this, SLOT(setAddressType(int)));
+    setAddressType(modbusAddress().type());
 }
 
 mbClientDialogDataViewItem::~mbClientDialogDataViewItem()
@@ -125,4 +129,35 @@ void mbClientDialogDataViewItem::fillDataInner(MBSETTINGS &settings) const
 {
     const mbClientDataViewItem::Strings &sItem = mbClientDataViewItem::Strings::instance();
     settings[sItem.period] = ui->spPeriod->value();
+}
+
+void mbClientDialogDataViewItem::setAddressType(int type)
+{
+    auto adrType = modbusAddress().type();
+    switch (type)
+    {
+    case Modbus::Memory_1x:
+    case Modbus::Memory_3x:
+        if ((m_lastAddressType != Modbus::Memory_1x) && (m_lastAddressType != Modbus::Memory_3x))
+        {
+            auto cmb = ui->cmbAccess;
+            m_lastWriteableIndex = cmb->currentIndex();
+            cmb->clear();
+            cmb->addItem(mb::toString(mb::Read));
+            cmb->setCurrentIndex(0);
+        }
+        break;
+    default:
+        if ((m_lastAddressType != Modbus::Memory_0x) && (m_lastAddressType != Modbus::Memory_4x))
+        {
+            auto cmb = ui->cmbAccess;
+            cmb->clear();
+            auto ls = mb::enumAccessKeyList();
+            Q_FOREACH (const QString &s, ls)
+                cmb->addItem(s);
+            cmb->setCurrentIndex(m_lastWriteableIndex);
+        }
+        break;
+    }
+    m_lastAddressType = adrType;
 }

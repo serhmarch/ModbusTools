@@ -32,6 +32,9 @@ class mbClientDataViewDelegate : public mbCoreDataViewDelegate
     Q_OBJECT
 public:
     mbClientDataViewDelegate(mbClientDataViewUi *ui, QObject *parent = nullptr);
+
+public:
+    QWidget* createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index ) const override;
 };
 
 #endif // CLIENT_DATAVIEWDELEGATE_H
