@@ -568,10 +568,10 @@ int mbCoreDialogDataViewItem::bitFieldLength() const
     auto f = format();
     switch (f)
     {
-    case mb::BinBitField:
-    case mb::OctBitField:
-    case mb::DecBitField:
-    case mb::HexBitField:
+    case mb::BinBits:
+    case mb::OctBits:
+    case mb::DecBits:
+    case mb::HexBits:
         return m_addressWidget->bitFieldLength();
     default:
         return m_bitFieldLength;
@@ -583,10 +583,10 @@ void mbCoreDialogDataViewItem::setBitFieldLength(int len)
     m_bitFieldLength = len;
     switch(format())
     {
-    case mb::BinBitField:
-    case mb::OctBitField:
-    case mb::DecBitField:
-    case mb::HexBitField:
+    case mb::BinBits:
+    case mb::OctBits:
+    case mb::DecBits:
+    case mb::HexBits:
         m_addressWidget->setBitFieldLength(len);
         break;
     }
@@ -701,10 +701,10 @@ void mbCoreDialogDataViewItem::formatChanged(int i)
         m_addressWidget->setBitFieldLengthEnabled(false);
         m_addressWidget->setBitFieldLength(1);
         break;
-    case mb::BinBitField:
-    case mb::OctBitField:
-    case mb::DecBitField:
-    case mb::HexBitField:
+    case mb::BinBits:
+    case mb::OctBits:
+    case mb::DecBits:
+    case mb::HexBits:
         if (!mb::isBitFieldFormat(m_formatLast))
         {
             m_addressWidget->setBitFieldLength(m_bitFieldLength);

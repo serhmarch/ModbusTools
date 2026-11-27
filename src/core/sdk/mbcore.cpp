@@ -878,7 +878,7 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address add
             break;
         }
         break;
-    case BinBitField:
+    case BinBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -894,7 +894,7 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address add
         sz = sizeof(quint16);
     }
         break;
-    case OctBitField:
+    case OctBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -910,7 +910,7 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address add
         sz = sizeof(quint16);
     }
         break;
-    case DecBitField:
+    case DecBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -926,7 +926,7 @@ QByteArray toByteArray(const QVariant &value, Format format, Modbus::Address add
         sz = sizeof(quint16);
     }
         break;
-    case HexBitField:
+    case HexBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -1165,7 +1165,7 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::Address addres
             break;
         }
         break;
-    case BinBitField:
+    case BinBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -1180,7 +1180,7 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::Address addres
         }
     }
         break;
-    case OctBitField:
+    case OctBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -1195,7 +1195,7 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::Address addres
         }
     }
         break;
-    case DecBitField:
+    case DecBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())
@@ -1210,7 +1210,7 @@ QVariant toVariant(const QByteArray &data, Format format, Modbus::Address addres
         }
     }
         break;
-    case HexBitField:
+    case HexBits:
     {
         quint16 m = (1 << address.bitFieldLen()) - 1;
         switch (address.type())

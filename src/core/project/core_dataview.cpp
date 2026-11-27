@@ -117,10 +117,10 @@ int mbCoreDataViewItem::bitLength() const
     {
     case mb::Bit:
         return 1;
-    case mb::BinBitField:
-    case mb::OctBitField:
-    case mb::DecBitField:
-    case mb::HexBitField:
+    case mb::BinBits:
+    case mb::OctBits:
+    case mb::DecBits:
+    case mb::HexBits:
         return m_address.bitFieldLen();
     default:
         return MB_BYTE_SZ_BITES * byteLength();
@@ -136,10 +136,10 @@ int mbCoreDataViewItem::byteLength() const
             return 0;
         else
             return 2;
-    case mb::BinBitField:
-    case mb::OctBitField:
-    case mb::DecBitField:
-    case mb::HexBitField:
+    case mb::BinBits:
+    case mb::OctBits:
+    case mb::DecBits:
+    case mb::HexBits:
         switch (m_address.type())
         {
         case Modbus::Memory_0x:

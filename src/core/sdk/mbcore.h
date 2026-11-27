@@ -380,10 +380,10 @@ MB_ENUM_DECL_EXPORT(DigitalFormat)
 enum Format
 {
     Bit,
-    BinBitField,
-    OctBitField,
-    DecBitField,
-    HexBitField,
+    BinBits,
+    OctBits,
+    DecBits,
+    HexBits,
     Bin16,
     Oct16,
     Dec16,
@@ -408,8 +408,8 @@ Q_ENUM_NS(Format)
 MB_ENUM_DECL_EXPORT(Format)
 
 MBTOOLS_EXPORT Format toFormat(DigitalFormat digitalFormat);
-inline bool isBitFormat(Format fmt) { return fmt >= Bit && fmt <= HexBitField; }
-inline bool isBitFieldFormat(Format fmt) { return fmt >= BinBitField && fmt <= HexBitField; }
+inline bool isBitFormat(Format fmt) { return fmt >= Bit && fmt <= HexBits; }
+inline bool isBitFieldFormat(Format fmt) { return fmt >= BinBits && fmt <= HexBits; }
 
 enum Access
 {
