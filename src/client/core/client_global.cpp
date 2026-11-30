@@ -43,7 +43,7 @@ QByteArray mbClientMessageConverter::toByteArray(const mbClientMessageParams &pa
         else
             c = params.count() * 2;
         data = mb::toByteArray(params.data(),
-                               params.format(),
+            mb::ConverterVarBA(params.format(),
                                Modbus::Address(Modbus::Memory_4x, 0),
                                m_dataParams.swapBytes,
                                m_dataParams.registerOrder,
@@ -51,7 +51,7 @@ QByteArray mbClientMessageConverter::toByteArray(const mbClientMessageParams &pa
                                m_dataParams.stringEncoding,
                                m_dataParams.stringLengthType,
                                m_dataParams.byteArraySeparator,
-                               c);
+                               c));
     }
         break;
     default:
@@ -84,7 +84,7 @@ QVariant mbClientMessageConverter::toVariant(const mbClientMessageParams &params
     case mb::ByteArray:
     case mb::String:
         ls.append(mb::toVariant(data,
-                                params.format(),
+             mb::ConverterVarBA(params.format(),
                                 Modbus::Address(Modbus::Memory_0x, 0),
                                 m_dataParams.swapBytes,
                                 m_dataParams.registerOrder,
@@ -92,7 +92,7 @@ QVariant mbClientMessageConverter::toVariant(const mbClientMessageParams &params
                                 m_dataParams.stringEncoding,
                                 m_dataParams.stringLengthType,
                                 m_dataParams.byteArraySeparator,
-                                data.count()).toString());
+                                data.count())).toString());
         break;
     default:
         ls = toStringListNumbers(data, params.format());
@@ -131,7 +131,7 @@ QStringList mbClientMessageConverter::toStringListNumbers(const QByteArray &data
     {
         QByteArray numData = data.mid(i*sz, sz);
         QString s = mb::toVariant(numData,
-                                  format,
+               mb::ConverterVarBA(format,
                                   Modbus::Address(Modbus::Memory_4x, 0),
                                   m_dataParams.swapBytes,
                                   m_dataParams.registerOrder,
@@ -139,7 +139,7 @@ QStringList mbClientMessageConverter::toStringListNumbers(const QByteArray &data
                                   m_dataParams.stringEncoding,
                                   m_dataParams.stringLengthType,
                                   m_dataParams.byteArraySeparator,
-                                  numData.count()).toString();
+                                  numData.count())).toString();
         ls.append(s);
     }
     size_t szRemainder = data.size() - c * sz;
@@ -149,7 +149,7 @@ QStringList mbClientMessageConverter::toStringListNumbers(const QByteArray &data
         memcpy(&v, &data.data()[c*sz], szRemainder);
         QByteArray numData(reinterpret_cast<char*>(&v), sizeof(v));
         QString s = mb::toVariant(numData,
-                                  format,
+               mb::ConverterVarBA(format,
                                   Modbus::Address(Modbus::Memory_4x, 0),
                                   m_dataParams.swapBytes,
                                   m_dataParams.registerOrder,
@@ -157,7 +157,7 @@ QStringList mbClientMessageConverter::toStringListNumbers(const QByteArray &data
                                   m_dataParams.stringEncoding,
                                   m_dataParams.stringLengthType,
                                   m_dataParams.byteArraySeparator,
-                                  numData.count()).toString();
+                                  numData.count())).toString();
         ls.append(s);
     }
     return ls;
@@ -181,7 +181,7 @@ QByteArray mbClientMessageConverter::fromStringListNumbers(const QStringList &ls
     QByteArray data;
     Q_FOREACH(const QString &s, ls)
         data.append(mb::toByteArray(s,
-                                    format,
+                 mb::ConverterVarBA(format,
                                     Modbus::Address(Modbus::Memory_4x, 0),
                                     m_dataParams.swapBytes,
                                     m_dataParams.registerOrder,
@@ -189,7 +189,7 @@ QByteArray mbClientMessageConverter::fromStringListNumbers(const QStringList &ls
                                     m_dataParams.stringEncoding,
                                     m_dataParams.stringLengthType,
                                     m_dataParams.byteArraySeparator,
-                                    0));
+                                    0)));
 
     return data;
 }

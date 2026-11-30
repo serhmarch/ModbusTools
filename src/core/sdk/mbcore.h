@@ -661,27 +661,42 @@ MBTOOLS_EXPORT void swapRegisters32(void *buff);
 
 MBTOOLS_EXPORT void swapRegisters64(void *buff, RegisterOrder order);
 
-MBTOOLS_EXPORT QByteArray toByteArray(const QVariant &v,
-                                 mb::Format format,
-                                 Modbus::Address address,
-                                 mb::SwapData swapBytes,
-                                 mb::RegisterOrder registerOrder,
-                                 mb::DigitalFormat byteArrayFormat,
-                                 const mb::StringEncoding &stringEncoding,
-                                 mb::StringLengthType stringLengthType,
-                                 const QString &byteArraySeparator,
-                                 int variableLength);
+struct ConverterVarBA
+{
+    ConverterVarBA (mb::Format format,
+                    Modbus::Address address,
+                    mb::SwapData swapBytes,
+                    mb::RegisterOrder registerOrder,
+                    mb::DigitalFormat byteArrayFormat,
+                    const mb::StringEncoding &stringEncoding,
+                    mb::StringLengthType stringLengthType,
+                    const QString &byteArraySeparator,
+                    int variableLength)
+    {
+        this->format             = format            ;
+        this->address            = address           ;
+        this->swapBytes          = swapBytes         ;
+        this->registerOrder      = registerOrder     ;
+        this->byteArrayFormat    = byteArrayFormat   ;
+        this->stringEncoding     = stringEncoding    ;
+        this->stringLengthType   = stringLengthType  ;
+        this->byteArraySeparator = byteArraySeparator;
+        this->variableLength     = variableLength    ;
+    }
+    mb::Format           format            ;
+    Modbus::Address      address           ;
+    mb::SwapData         swapBytes         ;
+    mb::RegisterOrder    registerOrder     ;
+    mb::DigitalFormat    byteArrayFormat   ;
+    mb::StringEncoding   stringEncoding    ;
+    mb::StringLengthType stringLengthType  ;
+    QString              byteArraySeparator;
+    int                  variableLength    ;
+};
 
-MBTOOLS_EXPORT QVariant toVariant(const QByteArray &v,
-                             mb::Format format,
-                             Modbus::Address address,
-                             mb::SwapData swapBytes,
-                             mb::RegisterOrder registerOrder,
-                             mb::DigitalFormat byteArrayFormat,
-                             const mb::StringEncoding &stringEncoding,
-                             mb::StringLengthType stringLengthType,
-                             const QString &byteArraySeparator,
-                             int variableLength);
+MBTOOLS_EXPORT QByteArray toByteArray(const QVariant &v, const ConverterVarBA &conv);
+
+MBTOOLS_EXPORT QVariant toVariant(const QByteArray &v, const ConverterVarBA &conv);
 
 MBTOOLS_EXPORT QString escapeSequence(const QString &src);
 MBTOOLS_EXPORT QString fromEscapeSequence(const QString &esc);

@@ -464,7 +464,7 @@ bool mbCoreDataViewItem::setSettings(const MBSETTINGS &settings)
 QByteArray mbCoreDataViewItem::toByteArray(const QVariant &value) const
 {
     return mb::toByteArray(value,
-                           m_format,
+        mb::ConverterVarBA(m_format,
                            m_address,
                            getSwapBytes(),
                            getRegisterOrder(),
@@ -472,7 +472,7 @@ QByteArray mbCoreDataViewItem::toByteArray(const QVariant &value) const
                            getStringEncoding(),
                            getStringLengthType(),
                            byteArraySeparator(),
-                           m_variableLength);
+                           m_variableLength));
 }
 
 QVariant mbCoreDataViewItem::toVariant(const QByteArray &v) const
@@ -482,7 +482,7 @@ QVariant mbCoreDataViewItem::toVariant(const QByteArray &v) const
         data = QByteArray(sizeOf(), '\0');
 
     return mb::toVariant(data,
-                         m_format,
+      mb::ConverterVarBA(m_format,
                          m_address,
                          getSwapBytes(),
                          getRegisterOrder(),
@@ -490,7 +490,7 @@ QVariant mbCoreDataViewItem::toVariant(const QByteArray &v) const
                          getStringEncoding(),
                          getStringLengthType(),
                          byteArraySeparator(),
-                         m_variableLength);
+                         m_variableLength));
 }
 
 mb::SwapData mbCoreDataViewItem::getSwapBytes() const
