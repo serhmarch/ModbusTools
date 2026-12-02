@@ -25,7 +25,9 @@
 #include <QComboBox>
 #include <QLineEdit>
 #include <QSpinBox>
+#include <QDoubleSpinBox>
 #include <QToolButton>
+#include <QGroupBox>
 #include <QTabWidget>
 #include <QDialogButtonBox>
 
@@ -70,6 +72,8 @@ mbCoreDialogDataViewItem::mbCoreDialogDataViewItem(QWidget *parent) :
 
 void mbCoreDialogDataViewItem::initializeBaseUi()
 {
+    const mbCoreDataViewItem::Defaults &d = mbCoreDataViewItem::Defaults::instance();
+
     QStringList ls;
     QSpinBox *sp;
     QComboBox *cmb;
@@ -88,7 +92,7 @@ void mbCoreDialogDataViewItem::initializeBaseUi()
     ls = mb::enumAccessKeyList();
     Q_FOREACH (const QString &s, ls)
         cmb->addItem(s);
-    cmb->setCurrentText(mb::enumAccessKey(mb::ReadWrite));
+    cmb->setCurrentText(mb::enumAccessKey(d.access));
 
     // Count
     sp = m_ui.spCount;
@@ -101,7 +105,7 @@ void mbCoreDialogDataViewItem::initializeBaseUi()
     ls = mb::enumFormatKeyList();
     Q_FOREACH (const QString &s, ls)
         cmb->addItem(s);
-    cmb->setCurrentText(mb::enumFormatKey(mb::Dec16));
+    cmb->setCurrentText(mb::enumFormatKey(d.format));
 
     // Length
     sp = m_ui.spLength;
@@ -149,6 +153,34 @@ void mbCoreDialogDataViewItem::initializeBaseUi()
         cmb->addItem(s);
     cmb->setCurrentIndex(0);
 
+    //--------------------- SCALE ---------------------
+    QGroupBox* gr;
+
+    // Scale 
+    gr = m_ui.grScale;
+    gr->setCheckable(true);
+    gr->setChecked(d.scaleEnabled);
+    
+    // Scale Range
+    gr = m_ui.grScaleRange;
+    gr->setCheckable(true);
+    gr->setChecked(d.scaleRangeEnabled);
+    connect(gr, &QGroupBox::toggled, this, &mbCoreDialogDataViewItem::setScaleRangeEnabled);
+
+    QDoubleSpinBox* dspScales[] = { m_ui.dspScaleIn1, m_ui.dspScaleIn2, m_ui.dspScaleOut1, m_ui.dspScaleOut2, m_ui.dspScaleK, m_ui.dspScaleOffset };
+    for (QDoubleSpinBox* dsp : dspScales)
+    {
+        dsp->setMinimum(-1e+100);
+        dsp->setMaximum(1e+100);
+        dsp->setDecimals(2);
+    }
+
+    connect(m_ui.dspScaleIn1 , SIGNAL(valueChanged(double)), this, SLOT(recalcScale()));
+    connect(m_ui.dspScaleIn2 , SIGNAL(valueChanged(double)), this, SLOT(recalcScale()));
+    connect(m_ui.dspScaleOut1, SIGNAL(valueChanged(double)), this, SLOT(recalcScale()));
+    connect(m_ui.dspScaleOut2, SIGNAL(valueChanged(double)), this, SLOT(recalcScale()));
+
+
     //===================================================
 
     connect(m_ui.buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -176,7 +208,14 @@ MBSETTINGS mbCoreDialogDataViewItem::cachedSettings() const
     m[prefix+vs.byteArrayFormat ] = m_ui.cmbByteArrayFormat->currentText();
     m[prefix+vs.stringLengthType] = m_ui.cmbStringLengthType->currentText();
     m[prefix+vs.stringEncoding  ] = m_ui.cmbStringEncoding->currentText();
-
+    m[prefix+vs.scaleEnabled     ] = m_ui.grScale->isChecked();
+    m[prefix+vs.scaleRangeEnabled] = m_ui.grScaleRange->isChecked();
+    m[prefix+vs.scaleIn1        ] = m_ui.dspScaleIn1->value();
+    m[prefix+vs.scaleIn2        ] = m_ui.dspScaleIn2->value();
+    m[prefix+vs.scaleOut1       ] = m_ui.dspScaleOut1->value();
+    m[prefix+vs.scaleOut2       ] = m_ui.dspScaleOut2->value();
+    m[prefix+vs.scaleK          ] = m_ui.dspScaleK->value();
+    m[prefix+vs.scaleOffset     ] = m_ui.dspScaleOffset->value();
     fillDataByteArraySeparator(m, prefix+vs.byteArraySeparator);
 
     return m;
@@ -209,6 +248,14 @@ void mbCoreDialogDataViewItem::setCachedSettings(const MBSETTINGS &m)
     it = m.find(prefix+vs.byteArraySeparator); if (it != end) fillFormByteArraySeparator(it.value());
     it = m.find(prefix+vs.stringLengthType  ); if (it != end) fillFormStringLengthType  (it.value());
     it = m.find(prefix+vs.stringEncoding    ); if (it != end) fillFormStringEncoding    (it.value());
+    it = m.find(prefix+vs.scaleEnabled      ); if (it != end) fillFormScaleEnabled      (it.value());
+    it = m.find(prefix+vs.scaleRangeEnabled ); if (it != end) fillFormScaleRangeEnabled (it.value());
+    it = m.find(prefix+vs.scaleIn1          ); if (it != end) fillFormScaleIn1          (it.value());
+    it = m.find(prefix+vs.scaleIn2          ); if (it != end) fillFormScaleIn2          (it.value());
+    it = m.find(prefix+vs.scaleOut1         ); if (it != end) fillFormScaleOut1         (it.value());
+    it = m.find(prefix+vs.scaleOut2         ); if (it != end) fillFormScaleOut2         (it.value());
+    it = m.find(prefix+vs.scaleK            ); if (it != end) fillFormScaleK            (it.value());
+    it = m.find(prefix+vs.scaleOffset       ); if (it != end) fillFormScaleOffset       (it.value());
 }
 
 MBSETTINGS mbCoreDialogDataViewItem::getSettings(const MBSETTINGS &settings, const QString &title)
@@ -272,6 +319,14 @@ void mbCoreDialogDataViewItem::fillForm(const MBSETTINGS &settings)
         it = settings.find(sItem.byteArraySeparator); if (it != end) fillFormByteArraySeparator(it.value());
         it = settings.find(sItem.stringLengthType  ); if (it != end) fillFormStringLengthType  (it.value());
         it = settings.find(sItem.stringEncoding    ); if (it != end) fillFormStringEncoding    (it.value());
+        it = settings.find(sItem.scaleEnabled      ); if (it != end) fillFormScaleEnabled      (it.value());
+        it = settings.find(sItem.scaleRangeEnabled ); if (it != end) fillFormScaleRangeEnabled (it.value());
+        it = settings.find(sItem.scaleIn1          ); if (it != end) fillFormScaleIn1          (it.value());
+        it = settings.find(sItem.scaleIn2          ); if (it != end) fillFormScaleIn2          (it.value());
+        it = settings.find(sItem.scaleOut1         ); if (it != end) fillFormScaleOut1         (it.value());
+        it = settings.find(sItem.scaleOut2         ); if (it != end) fillFormScaleOut2         (it.value());
+        it = settings.find(sItem.scaleK            ); if (it != end) fillFormScaleK            (it.value());
+        it = settings.find(sItem.scaleOffset       ); if (it != end) fillFormScaleOffset       (it.value());
 
         fillFormEditInner(settings);
         m_ui.spCount->setValue(count);
@@ -463,6 +518,47 @@ void mbCoreDialogDataViewItem::fillFormStringEncoding(const QVariant &v, mbCoreD
         cmb->setCurrentText(e);
 }
 
+void mbCoreDialogDataViewItem::fillFormScaleEnabled(const QVariant &v)
+{
+    m_ui.grScale->setChecked(v.toBool());
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleRangeEnabled(const QVariant &v)
+{
+    bool enabled = v.toBool();
+    m_ui.grScaleRange->setEnabled(enabled);
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleIn1(const QVariant &v)
+{
+    m_ui.dspScaleIn1->setValue(v.toDouble());
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleIn2(const QVariant &v)
+{
+    m_ui.dspScaleIn2->setValue(v.toDouble());
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleOut1(const QVariant &v)
+{
+    m_ui.dspScaleOut1->setValue(v.toDouble());
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleOut2(const QVariant &v)
+{
+    m_ui.dspScaleOut2->setValue(v.toDouble());
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleK(const QVariant &v)
+{
+    m_ui.dspScaleK->setValue(v.toDouble());
+}
+
+void mbCoreDialogDataViewItem::fillFormScaleOffset(const QVariant &v)
+{
+    m_ui.dspScaleOffset->setValue(v.toDouble());
+}
+
 void mbCoreDialogDataViewItem::fillData(MBSETTINGS &settings) const
 {
     mbCoreProject *project = mbCore::globalCore()->projectCore();
@@ -497,6 +593,14 @@ void mbCoreDialogDataViewItem::fillData(MBSETTINGS &settings) const
     fillDataByteArraySeparator(settings, sItem.byteArraySeparator);
     fillDataStringLengthType(settings, sItem.stringLengthType);
     fillDataStringEncoding(settings, sItem.stringEncoding);
+    fillDataScaleEnabled(settings, sItem.scaleEnabled);
+    fillDataScaleRangeEnabled(settings, sItem.scaleRangeEnabled);
+    fillDataScaleIn1(settings, sItem.scaleIn1);
+    fillDataScaleIn2(settings, sItem.scaleIn2);
+    fillDataScaleOut1(settings, sItem.scaleOut1);
+    fillDataScaleOut2(settings, sItem.scaleOut2);
+    fillDataScaleK(settings, sItem.scaleK);
+    fillDataScaleOffset(settings, sItem.scaleOffset);
     fillDataInner(settings);
 }
 
@@ -556,6 +660,46 @@ void mbCoreDialogDataViewItem::fillDataStringEncoding(MBSETTINGS &settings, cons
         settings[key] = mb::Defaults::instance().stringEncodingSpecial;
     else
         settings[key] = cmb->currentText();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleEnabled(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.grScale->isChecked();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleRangeEnabled(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.grScaleRange->isChecked();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleIn1(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.dspScaleIn1->value();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleIn2(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.dspScaleIn2->value();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleOut1(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.dspScaleOut1->value();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleOut2(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.dspScaleOut2->value();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleK(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.dspScaleK->value();
+}
+
+void mbCoreDialogDataViewItem::fillDataScaleOffset(MBSETTINGS &settings, const QString &key) const
+{
+    settings[key] = m_ui.dspScaleOffset->value();
 }
 
 mb::Format mbCoreDialogDataViewItem::format() const
@@ -753,6 +897,29 @@ void mbCoreDialogDataViewItem::togleDefaultByteArraySeparator()
         fillFormByteArraySeparator(nonDefaultByteArraySeparator());
     else
         fillFormByteArraySeparator(mb::Defaults::instance().default_string_value);
+}
+
+void mbCoreDialogDataViewItem::setScaleRangeEnabled(bool enabled)
+{
+    if (enabled)
+        recalcScale();
+    m_ui.dspScaleK->setEnabled(!enabled);
+    m_ui.dspScaleOffset->setEnabled(!enabled);
+}
+
+void mbCoreDialogDataViewItem::recalcScale()
+{
+    if (!m_ui.grScaleRange->isChecked())
+        return;
+    double k, offset;
+    mb::rangeToK_Offset(m_ui.dspScaleIn1->value(),
+                        m_ui.dspScaleIn2->value(),
+                        m_ui.dspScaleOut1->value(),
+                        m_ui.dspScaleOut2->value(),
+                        k,
+                        offset);
+    m_ui.dspScaleK->setValue(k);
+    m_ui.dspScaleOffset->setValue(offset);
 }
 
 void mbCoreDialogDataViewItem::setVariableLength(int len)

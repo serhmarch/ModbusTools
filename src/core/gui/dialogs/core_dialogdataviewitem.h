@@ -28,7 +28,9 @@
 class QComboBox;
 class QLineEdit;
 class QSpinBox;
+class QDoubleSpinBox;
 class QToolButton;
+class QGroupBox;
 class QTabWidget;
 class QDialogButtonBox;
 
@@ -71,6 +73,14 @@ protected:
     void fillFormByteArraySeparator(const QVariant &v, mbCoreDevice *dev = nullptr);
     void fillFormStringLengthType(const QVariant &v, mbCoreDevice *dev = nullptr);
     void fillFormStringEncoding(const QVariant &v, mbCoreDevice *dev = nullptr);
+    void fillFormScaleEnabled(const QVariant &v);
+    void fillFormScaleRangeEnabled(const QVariant &v);
+    void fillFormScaleIn1(const QVariant &v);
+    void fillFormScaleIn2(const QVariant &v);
+    void fillFormScaleOut1(const QVariant &v);
+    void fillFormScaleOut2(const QVariant &v);
+    void fillFormScaleK(const QVariant &v);
+    void fillFormScaleOffset(const QVariant &v);
 
     void fillData(MBSETTINGS &settings) const;
     void fillDataAccess(MBSETTINGS &settings, const QString &key) const;
@@ -81,6 +91,14 @@ protected:
     void fillDataByteArraySeparator(MBSETTINGS &settings, const QString &key) const;
     void fillDataStringLengthType(MBSETTINGS &settings, const QString &key) const;
     void fillDataStringEncoding(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleEnabled(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleRangeEnabled(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleIn1(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleIn2(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleOut1(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleOut2(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleK(MBSETTINGS &settings, const QString &key) const;
+    void fillDataScaleOffset(MBSETTINGS &settings, const QString &key) const;
 
     mb::Format format() const;
     int bitFieldLength() const;
@@ -103,6 +121,8 @@ protected Q_SLOTS:
     void bitFieldLengthChanged(int i);  
     void lengthChanged(int i);
     void togleDefaultByteArraySeparator();
+    void setScaleRangeEnabled(bool enabled);
+    void recalcScale();
 
 protected:
     void setVariableLength(int len);
@@ -130,6 +150,14 @@ protected:
         QToolButton      *btnTogleDefaultByteArraySeparator;
         QComboBox        *cmbStringLengthType              ;
         QComboBox        *cmbStringEncoding                ;
+        QGroupBox        *grScale                          ;
+        QGroupBox        *grScaleRange                     ;
+        QDoubleSpinBox   *dspScaleIn1                      ;
+        QDoubleSpinBox   *dspScaleIn2                      ;
+        QDoubleSpinBox   *dspScaleOut1                     ;
+        QDoubleSpinBox   *dspScaleOut2                     ;
+        QDoubleSpinBox   *dspScaleK                        ;
+        QDoubleSpinBox   *dspScaleOffset                   ;
         QTabWidget       *tabWidget                        ;
         QDialogButtonBox *buttonBox                        ;
     } m_ui;

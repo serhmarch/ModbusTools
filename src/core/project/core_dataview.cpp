@@ -40,6 +40,14 @@ mbCoreDataViewItem::Strings::Strings() :
     byteArraySeparator(QStringLiteral("byteArraySeparator")),
     stringLengthType  (QStringLiteral("stringLengthType")),
     stringEncoding    (QStringLiteral("stringEncoding")),
+    scaleEnabled      (QStringLiteral("scaleEnabled")),
+    scaleRangeEnabled (QStringLiteral("scaleRangeEnabled")),
+    scaleIn1          (QStringLiteral("scaleIn1")),
+    scaleIn2          (QStringLiteral("scaleIn2")),
+    scaleOut1         (QStringLiteral("scaleOut1")),
+    scaleOut2         (QStringLiteral("scaleOut2")),
+    scaleK            (QStringLiteral("scaleK")),
+    scaleOffset       (QStringLiteral("scaleOffset")),
     value             (QStringLiteral("value"))
 {
 }
@@ -63,6 +71,14 @@ mbCoreDataViewItem::Defaults::Defaults() :
     isDefaultByteArraySeparator (true),
     stringLengthType            (mb::ZeroEnded),
     stringEncoding              (mb::Defaults::instance().stringEncoding),
+    scaleEnabled                (false),
+    scaleRangeEnabled           (false),
+    scaleIn1                    (0.0),
+    scaleIn2                    (100.0),
+    scaleOut1                   (0.0),
+    scaleOut2                   (100.0),
+    scaleK                      (1.0),
+    scaleOffset                 (0.0),
     value                       (QVariant())
 {
 }
@@ -91,6 +107,14 @@ mbCoreDataViewItem::mbCoreDataViewItem(QObject *parent) : QObject(parent)
     m_isDefaultByteArraySeparator = d.isDefaultByteArraySeparator;
     m_stringLengthType            = d.stringLengthType;
     m_stringEncoding              = d.stringEncoding;
+    m_scaleEnabled                = d.scaleEnabled;
+    m_scaleRangeEnabled           = d.scaleRangeEnabled;
+    m_scaleIn1                    = d.scaleIn1;
+    m_scaleIn2                    = d.scaleIn2;
+    m_scaleOut1                   = d.scaleOut1;
+    m_scaleOut2                   = d.scaleOut2;
+    m_scaleK                      = d.scaleK;
+    m_scaleOffset                 = d.scaleOffset;
 
     m_isDefaultStringEncoding = true;
 
@@ -178,6 +202,8 @@ QString mbCoreDataViewItem::addressStr() const
 void mbCoreDataViewItem::setAddress(const mb::Address &address)
 {
     m_address = address;
+    m_address.setBitOffsetEnabled(mb::isBitFormat(m_format));
+    m_address.setBitFieldLenEnabled(mb::isBitFieldFormat(m_format));
     Q_EMIT changed();
 }
 
@@ -321,6 +347,34 @@ void mbCoreDataViewItem::setStringEncodingStr(const QString &stringEncodingStr)
         m_stringEncoding = k;
 }
 
+void mbCoreDataViewItem::setScaleIn1(double v, bool recalc)
+{
+    m_scaleIn1 = v;
+    if (recalc)
+        mb::rangeToK_Offset(m_scaleIn1, m_scaleIn2, m_scaleOut1, m_scaleOut2, m_scaleK, m_scaleOffset);
+}
+
+void mbCoreDataViewItem::setScaleIn2(double v, bool recalc)
+{
+    m_scaleIn2 = v;
+    if (recalc)
+        mb::rangeToK_Offset(m_scaleIn1, m_scaleIn2, m_scaleOut1, m_scaleOut2, m_scaleK, m_scaleOffset);
+}
+
+void mbCoreDataViewItem::setScaleOut1(double v, bool recalc)
+{
+    m_scaleOut1 = v;
+    if (recalc)
+        mb::rangeToK_Offset(m_scaleIn1, m_scaleIn2, m_scaleOut1, m_scaleOut2, m_scaleK, m_scaleOffset);
+}
+
+void mbCoreDataViewItem::setScaleOut2(double v, bool recalc)
+{
+    m_scaleOut2 = v;
+    if (recalc)
+        mb::rangeToK_Offset(m_scaleIn1, m_scaleIn2, m_scaleOut1, m_scaleOut2, m_scaleK, m_scaleOffset);
+}
+
 MBSETTINGS mbCoreDataViewItem::settings() const
 {
     const Strings &s = Strings::instance();
@@ -338,6 +392,14 @@ MBSETTINGS mbCoreDataViewItem::settings() const
     p[s.byteArraySeparator] = byteArraySeparatorStr();
     p[s.stringLengthType  ] = mb::enumKey(stringLengthType());
     p[s.stringEncoding    ] = stringEncodingStr();
+    p[s.scaleRangeEnabled ] = isScaleRangeEnabled();
+    p[s.scaleEnabled      ] = isScaleEnabled();
+    p[s.scaleIn1          ] = scaleIn1();
+    p[s.scaleIn2          ] = scaleIn2();
+    p[s.scaleOut1         ] = scaleOut1();
+    p[s.scaleOut2         ] = scaleOut2();
+    p[s.scaleK            ] = scaleK();
+    p[s.scaleOffset       ] = scaleOffset();
     return p;
 }
 
@@ -358,6 +420,14 @@ bool mbCoreDataViewItem::setSettings(const MBSETTINGS &settings)
         QVariant var = it.value();
         mbCoreDevice* d = reinterpret_cast<mbCoreDevice*>(var.value<void*>());
         setDeviceCore(d);
+    }
+
+    it = settings.find(s.format);
+    if (it != end)
+    {
+        mb::Format v = mb::enumFormatValue(it.value(), &ok);
+        if (ok)
+            setFormat(v);
     }
 
     it = settings.find(s.address);
@@ -435,13 +505,64 @@ bool mbCoreDataViewItem::setSettings(const MBSETTINGS &settings)
         setStringEncodingStr(var.toString());
     }
 
-    it = settings.find(s.format);
+    it = settings.find(s.scaleEnabled);
     if (it != end)
     {
-        mb::Format v = mb::enumFormatValue(it.value(), &ok);
-        if (ok)
-            setFormat(v);
+        QVariant var = it.value();
+        setScaleEnabled(var.toBool());
     }
+
+    it = settings.find(s.scaleRangeEnabled);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleRangeEnabled(var.toBool());
+    }
+
+    it = settings.find(s.scaleIn1);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleIn1(var.toDouble(), false);
+    }
+
+    it = settings.find(s.scaleIn2);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleIn2(var.toDouble(), false);
+    }
+
+    it = settings.find(s.scaleOut1);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleOut1(var.toDouble(), false);
+    }
+
+    it = settings.find(s.scaleOut2);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleOut2(var.toDouble(), false);
+    }
+
+    it = settings.find(s.scaleK);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleK(var.toDouble());
+    }
+
+    it = settings.find(s.scaleOffset);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setScaleOffset(var.toDouble());
+    }
+
+    if (isScaleEnabled() && isScaleRangeEnabled())
+        mb::rangeToK_Offset(m_scaleIn1, m_scaleIn2, m_scaleOut1, m_scaleOut2, m_scaleK, m_scaleOffset);
 
     // Support for version 0.4 and older
     it = settings.find(QStringLiteral("byteOrder"));
@@ -472,7 +593,10 @@ QByteArray mbCoreDataViewItem::toByteArray(const QVariant &value) const
                            getStringEncoding(),
                            getStringLengthType(),
                            byteArraySeparator(),
-                           m_variableLength));
+                           m_variableLength,
+                           isScaleEnabled(),
+                           scaleK(),
+                           scaleOffset()));
 }
 
 QVariant mbCoreDataViewItem::toVariant(const QByteArray &v) const
@@ -490,7 +614,10 @@ QVariant mbCoreDataViewItem::toVariant(const QByteArray &v) const
                          getStringEncoding(),
                          getStringLengthType(),
                          byteArraySeparator(),
-                         m_variableLength));
+                         m_variableLength,
+                         isScaleEnabled(),
+                         scaleK(),
+                         scaleOffset()));
 }
 
 mb::SwapData mbCoreDataViewItem::getSwapBytes() const

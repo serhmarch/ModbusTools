@@ -51,6 +51,14 @@ public:
         const QString byteArraySeparator;
         const QString stringLengthType  ;
         const QString stringEncoding    ;
+        const QString scaleEnabled      ;
+        const QString scaleRangeEnabled ;
+        const QString scaleIn1          ;
+        const QString scaleIn2          ;
+        const QString scaleOut1         ;
+        const QString scaleOut2         ;
+        const QString scaleK            ;
+        const QString scaleOffset       ;
         const QString value             ;
 
         Strings();
@@ -59,19 +67,27 @@ public:
 
     struct MBTOOLS_EXPORT Defaults
     {
-        const int                   address                     ;
-        const mb::Access            access                      ;
-        const mb::Format            format                      ;
-        const QString               comment                     ;
-        const int                   variableLength              ;
-        const mb::SwapData          swapBytes                   ;
-        const mb::RegisterOrder     registerOrder               ;
-        const mb::DigitalFormat     byteArrayFormat             ;
-        const QString               byteArraySeparator          ;
-        const bool                  isDefaultByteArraySeparator ;
-        const mb::StringLengthType  stringLengthType            ;
-        const mb::StringEncoding    stringEncoding              ;
-        const QVariant              value                       ;
+        const int                   address                    ;
+        const mb::Access            access                     ;
+        const mb::Format            format                     ;
+        const QString               comment                    ;
+        const int                   variableLength             ;
+        const mb::SwapData          swapBytes                  ;
+        const mb::RegisterOrder     registerOrder              ;
+        const mb::DigitalFormat     byteArrayFormat            ;
+        const QString               byteArraySeparator         ;
+        const bool                  isDefaultByteArraySeparator;
+        const mb::StringLengthType  stringLengthType           ;
+        const mb::StringEncoding    stringEncoding             ;
+        const bool                  scaleEnabled               ;
+        const bool                  scaleRangeEnabled          ;
+        const double                scaleIn1                   ;
+        const double                scaleIn2                   ;
+        const double                scaleOut1                  ;
+        const double                scaleOut2                  ;
+        const double                scaleK                     ;
+        const double                scaleOffset                ;
+        const QVariant              value                      ;
 
         Defaults();
         static const Defaults &instance();
@@ -166,6 +182,30 @@ public:
     QString stringEncodingStr() const;
     void setStringEncodingStr(const QString& stringEncodingStr);
 
+    inline bool isScaleEnabled() const { return m_scaleEnabled; }
+    inline void setScaleEnabled(bool enabled) { m_scaleEnabled = enabled; }
+
+    inline bool isScaleRangeEnabled() const { return m_scaleRangeEnabled; }
+    inline void setScaleRangeEnabled(bool enabled) { m_scaleRangeEnabled = enabled; }
+
+    inline double scaleIn1() const { return m_scaleIn1; }
+    void setScaleIn1(double v, bool recalc = true);
+
+    inline double scaleIn2() const { return m_scaleIn2; }
+    void setScaleIn2(double v, bool recalc = true);
+
+    inline double scaleOut1() const { return m_scaleOut1; }
+    void setScaleOut1(double v, bool recalc = true);
+
+    inline double scaleOut2() const { return m_scaleOut2; }
+    void setScaleOut2(double v, bool recalc = true);
+
+    inline double scaleK() const { return m_scaleK; }
+    inline void setScaleK(double v) { m_scaleK = v; }
+
+    inline double scaleOffset() const { return m_scaleOffset; }
+    inline void setScaleOffset(double v) { m_scaleOffset = v; }
+
     virtual MBSETTINGS settings() const;
     virtual bool setSettings(const MBSETTINGS &settings);
 
@@ -201,6 +241,14 @@ protected:
     QString m_byteArraySeparator;
     mb::StringLengthType m_stringLengthType;
     mb::StringEncoding m_stringEncoding;
+    double m_scaleIn1;
+    double m_scaleIn2;
+    double m_scaleOut1;
+    double m_scaleOut2;
+    double m_scaleK;
+    double m_scaleOffset;
+    bool m_scaleEnabled;
+    bool m_scaleRangeEnabled;
     bool m_isDefaultByteArraySeparator;
     bool m_isDefaultStringEncoding;
 };

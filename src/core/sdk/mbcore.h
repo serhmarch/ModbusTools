@@ -671,7 +671,11 @@ struct ConverterVarBA
                     const mb::StringEncoding &stringEncoding,
                     mb::StringLengthType stringLengthType,
                     const QString &byteArraySeparator,
-                    int variableLength)
+                    int variableLength,
+                    bool scaleEnabled = false,
+                    double scaleK = 1.0,
+                    double scaleOffset = 0.0
+                )
     {
         this->format             = format            ;
         this->address            = address           ;
@@ -682,6 +686,9 @@ struct ConverterVarBA
         this->stringLengthType   = stringLengthType  ;
         this->byteArraySeparator = byteArraySeparator;
         this->variableLength     = variableLength    ;
+        this->scaleEnabled       = scaleEnabled      ;
+        this->scaleK             = scaleK            ;
+        this->scaleOffset        = scaleOffset       ;
     }
     mb::Format           format            ;
     Modbus::Address      address           ;
@@ -692,11 +699,17 @@ struct ConverterVarBA
     mb::StringLengthType stringLengthType  ;
     QString              byteArraySeparator;
     int                  variableLength    ;
+    bool                 scaleEnabled      ;
+    double               scaleK            ;
+    double               scaleOffset       ;
 };
 
 MBTOOLS_EXPORT QByteArray toByteArray(const QVariant &v, const ConverterVarBA &conv);
 
 MBTOOLS_EXPORT QVariant toVariant(const QByteArray &v, const ConverterVarBA &conv);
+
+MBTOOLS_EXPORT QVariant scaleOut(const QVariant &v, double k, double offset, bool *ok = nullptr);
+MBTOOLS_EXPORT QVariant scaleIn(const QVariant &v, double k, double offset, bool *ok = nullptr);
 
 MBTOOLS_EXPORT QString escapeSequence(const QString &src);
 MBTOOLS_EXPORT QString fromEscapeSequence(const QString &esc);
@@ -721,6 +734,8 @@ inline QString toHexString(T value) { return Modbus::toHexString<QString, T>(val
 
 template<class T>
 inline QString toDecString(T value) { return Modbus::toDecString<QString, T>(value); }
+
+MBTOOLS_EXPORT bool rangeToK_Offset(double in1, double in2, double out1, double out2, double &k, double &offset);
 
 MBTOOLS_EXPORT Modbus::MemoryType memoryType(int index);
 

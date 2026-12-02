@@ -74,6 +74,14 @@ mbClientDialogDataViewItem::mbClientDialogDataViewItem(QWidget *parent) :
     m_ui.btnTogleDefaultByteArraySeparator = ui->btnTogleDefaultByteArraySeparator;
     m_ui.cmbStringLengthType               = ui->cmbStringLengthType              ;
     m_ui.cmbStringEncoding                 = ui->cmbStringEncoding                ;
+    m_ui.grScale                           = ui->grScale                          ;
+    m_ui.grScaleRange                      = ui->grScaleRange                     ;
+    m_ui.dspScaleIn1                       = ui->dspScaleIn1                      ;
+    m_ui.dspScaleIn2                       = ui->dspScaleIn2                      ;
+    m_ui.dspScaleOut1                      = ui->dspScaleOut1                     ;
+    m_ui.dspScaleOut2                      = ui->dspScaleOut2                     ;
+    m_ui.dspScaleK                         = ui->dspScaleK                        ;
+    m_ui.dspScaleOffset                    = ui->dspScaleOffset                   ;
     m_ui.tabWidget                         = ui->tabWidget                        ;
     m_ui.buttonBox                         = ui->buttonBox                        ;
 

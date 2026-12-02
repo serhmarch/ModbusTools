@@ -951,12 +951,22 @@ QByteArray toByteArray(const QVariant &value, const ConverterVarBA &conv)
         sz = sizeof(quint16);
         break;
     case Dec16:
-        *reinterpret_cast<qint16*>(v) = static_cast<qint16>(value.toInt());
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<qint16*>(v) = static_cast<qint16>(vt.toInt());
         sz = sizeof(qint16);
+    }
         break;
     case UDec16:
-        *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toInt());
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<quint16*>(v) = static_cast<quint16>(vt.toUInt());
         sz = sizeof(quint16);
+    }
         break;
     case Hex16:
         *reinterpret_cast<quint16*>(v) = static_cast<quint16>(value.toString().toUShort(&ok, 16));
@@ -975,16 +985,26 @@ QByteArray toByteArray(const QVariant &value, const ConverterVarBA &conv)
         sz = sizeof(quint32);
         break;
     case Dec32:
-        *reinterpret_cast<qint32*>(v) = static_cast<qint32>(value.toInt());
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<qint32*>(v) = static_cast<qint32>(vt.toInt());
         if (toSwapData(conv.registerOrder) == SwapYes)
             swapRegisters32(v);
         sz = sizeof(qint32);
+    }
         break;
     case UDec32:
-        *reinterpret_cast<quint32*>(v) = static_cast<quint32>(value.toUInt());
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<quint32*>(v) = static_cast<quint32>(vt.toUInt());
         if (toSwapData(conv.registerOrder) == SwapYes)
             swapRegisters32(v);
         sz = sizeof(quint32);
+    }
         break;
     case Hex32:
         *reinterpret_cast<quint32*>(v) = static_cast<quint32>(value.toString().toULong(&ok, 16));
@@ -993,10 +1013,15 @@ QByteArray toByteArray(const QVariant &value, const ConverterVarBA &conv)
         sz = sizeof(quint32);
         break;
     case Float:
-        *reinterpret_cast<float*>(v) = value.toFloat();
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<float*>(v) = static_cast<float>(vt.toFloat());
         if (toSwapData(conv.registerOrder) == SwapYes)
             swapRegisters32(v);
         sz = sizeof(float);
+    }
         break;
     case Bin64:
         *reinterpret_cast<quint64*>(v) = static_cast<quint64>(value.toString().toULongLong(&ok, 2));
@@ -1009,14 +1034,24 @@ QByteArray toByteArray(const QVariant &value, const ConverterVarBA &conv)
         sz = sizeof(quint64);
         break;
     case Dec64:
-        *reinterpret_cast<qint64*>(v) = static_cast<qint64>(value.toLongLong());
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<qint64*>(v) = static_cast<qint64>(vt.toLongLong());
         swapRegisters64(v, conv.registerOrder);
         sz = sizeof(qint64);
+    }
         break;
     case UDec64:
-        *reinterpret_cast<quint64*>(v) = static_cast<quint64>(value.toULongLong());
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<quint64*>(v) = static_cast<quint64>(vt.toULongLong());
         swapRegisters64(v, conv.registerOrder);
         sz = sizeof(quint64);
+    }
         break;
     case Hex64:
         *reinterpret_cast<quint64*>(v) = static_cast<quint64>(value.toString().toULongLong(&ok, 16));
@@ -1024,9 +1059,14 @@ QByteArray toByteArray(const QVariant &value, const ConverterVarBA &conv)
         sz = sizeof(quint64);
         break;
     case Double:
-        *reinterpret_cast<double*>(v) = value.toDouble();
+    {
+        QVariant vt = value;
+        if (conv.scaleEnabled)
+            vt = mb::scaleIn(vt, conv.scaleK, conv.scaleOffset);
+        *reinterpret_cast<double*>(v) = static_cast<double>(vt.toDouble());
         swapRegisters64(v, conv.registerOrder);
         sz = sizeof(double);
+    }
         break;
     case ByteArray:
     {
@@ -1233,9 +1273,13 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
         break;
     case Dec16:
         value = QVariant(*reinterpret_cast<const qint16*>(buff));
+        if (conv.scaleEnabled)
+            value = scaleOut(value, conv.scaleK, conv.scaleOffset);
         break;
     case UDec16:
         value = QVariant(*reinterpret_cast<const quint16*>(buff));
+        if (conv.scaleEnabled)
+            value = scaleOut(value, conv.scaleK, conv.scaleOffset);
         break;
     case Hex16:
         value = toHexString(*reinterpret_cast<const quint16*>(buff));
@@ -1261,7 +1305,10 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
         qint32 v = *reinterpret_cast<const qint32*>(buff);
         if (toSwapData(conv.registerOrder) == SwapYes)
             swapRegisters32(&v);
-        value = QVariant(v);
+        if (conv.scaleEnabled)
+            value = scaleOut(v, conv.scaleK, conv.scaleOffset);
+        else
+            value = QVariant(v);
     }
     break;
     case UDec32:
@@ -1269,7 +1316,10 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
         quint32 v = *reinterpret_cast<const quint32*>(buff);
         if (toSwapData(conv.registerOrder) == SwapYes)
             swapRegisters32(&v);
-        value = QVariant(v);
+        if (conv.scaleEnabled)
+            value = scaleOut(v, conv.scaleK, conv.scaleOffset);
+        else
+            value = QVariant(v);
     }
     break;
     case Hex32:
@@ -1285,7 +1335,10 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
         float v = *reinterpret_cast<const float*>(buff);
         if (toSwapData(conv.registerOrder) == SwapYes)
             swapRegisters32(&v);
-        value = QVariant(v);
+        if (conv.scaleEnabled)
+            value = scaleOut(v, conv.scaleK, conv.scaleOffset);
+        else
+            value = QVariant(v);
     }
     break;
     case Bin64:
@@ -1306,14 +1359,20 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
     {
         qint64 v = *reinterpret_cast<const qint64*>(buff);
         swapRegisters64(&v, conv.registerOrder);
-        value = QVariant(v);
+        if (conv.scaleEnabled)
+            value = scaleOut(v, conv.scaleK, conv.scaleOffset);
+        else
+            value = QVariant(v);
     }
     break;
     case UDec64:
     {
         quint64 v = *reinterpret_cast<const quint64*>(buff);
         swapRegisters64(&v, conv.registerOrder);
-        value = QVariant(v);
+        if (conv.scaleEnabled)
+            value = scaleOut(v, conv.scaleK, conv.scaleOffset);
+        else
+            value = QVariant(v);
     }
     break;
     case Hex64:
@@ -1327,7 +1386,10 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
     {
         double v = *reinterpret_cast<const double*>(buff);
         swapRegisters64(&v, conv.registerOrder);
-        value = QVariant(v);
+        if (conv.scaleEnabled)
+            value = scaleOut(v, conv.scaleK, conv.scaleOffset);
+        else
+            value = QVariant(v);
     }
     break;
     case ByteArray:
@@ -1383,6 +1445,30 @@ QVariant toVariant(const QByteArray &data, const ConverterVarBA &conv)
     break;
     }
     return value;
+}
+
+QVariant scaleOut(const QVariant &value, double k, double offset, bool *ok)
+{
+    bool okInner;
+    double d = value.toDouble(&okInner);
+    if (okInner)
+        d = d * k + offset;
+    if (ok)
+        *ok = okInner;
+    return d;
+}
+
+QVariant scaleIn(const QVariant &value, double k, double offset, bool *ok)
+{
+    bool okInner;
+    double d = value.toDouble(&okInner);
+    if (qFuzzyCompare(k, 0.0))
+        okInner = false;
+    if (okInner)
+        d = (d - offset) / k;
+    if (ok)
+        *ok = okInner;
+    return d;
 }
 
 QString escapeSequence(const QString &src)
@@ -1499,6 +1585,19 @@ QString fromEscapeSequence(const QString &esc)
         }
     }
     return result;
+}
+
+bool rangeToK_Offset(double in1, double in2, double out1, double out2, double &k, double &offset)
+{
+    if (qFuzzyCompare(in1, in2))
+    {
+        k = 1;
+        offset = 0;
+        return false;
+    }
+    k = (out2 - out1) / (in2 - in1);
+    offset = out1 - k * in1;
+    return true;
 }
 
 Modbus::MemoryType memoryType(int index)
