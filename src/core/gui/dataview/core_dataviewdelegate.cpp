@@ -75,6 +75,12 @@ QWidget *mbCoreDataViewDelegate::createEditor(QWidget *parent, const QStyleOptio
             cmb->addItem(s);
         return cmb;
     }
+    case mbCoreDataView::MeasureUnit:
+    {
+        QComboBox *cmb = new QComboBox(parent);
+        mb::fillMeasureUnitComboBox(cmb);
+        return cmb;
+    }
     default:
         QWidget *w = QStyledItemDelegate::createEditor(parent, option, index);
         QStyledItemDelegate::setEditorData(w, index);

@@ -43,6 +43,7 @@ public:
         const QString address           ;
         const QString access            ;
         const QString format            ;
+        const QString measureUnit       ;
         const QString comment           ;
         const QString variableLength    ;
         const QString swapBytes         ;
@@ -70,6 +71,7 @@ public:
         const int                   address                    ;
         const mb::Access            access                     ;
         const mb::Format            format                     ;
+        const QString               measureUnit                ;
         const QString               comment                    ;
         const int                   variableLength             ;
         const mb::SwapData          swapBytes                  ;
@@ -145,8 +147,11 @@ public:
     QString formatStr() const;
     void setFormatStr(const QString& formatStr);
 
+    inline QString measureUnit() const { return m_measureUnit; }
+    inline void setMeasureUnit(const QString& v) { m_measureUnit = v; }
+
     inline QString comment() const { return m_comment; }
-    inline void setComment(const QString& comment) { m_comment = comment; }
+    inline void setComment(const QString& v) { m_comment = v; }
 
     inline int variableLength() const { return m_variableLength; }
     inline void setVariableLength(int len) { m_variableLength = len; }
@@ -233,6 +238,7 @@ protected:
     mb::Address m_address;
     mb::Access m_access;
     mb::Format m_format;
+    QString m_measureUnit;
     QString m_comment;
     int m_variableLength;
     mb::SwapData m_swapBytes;
@@ -289,6 +295,7 @@ public:
         Address,
         Access,
         Format,
+        MeasureUnit,
         Comment,
         Value,
         ColumnCount

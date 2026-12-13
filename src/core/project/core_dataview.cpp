@@ -32,6 +32,7 @@ mbCoreDataViewItem::Strings::Strings() :
     address           (QStringLiteral("address")),
     access            (QStringLiteral("access")),
     format            (QStringLiteral("format")),
+    measureUnit       (QStringLiteral("measureUnit")),
     comment           (QStringLiteral("comment")),
     variableLength    (QStringLiteral("variableLength")),
     swapBytes         (QStringLiteral("swapBytes")),
@@ -62,6 +63,7 @@ mbCoreDataViewItem::Defaults::Defaults() :
     address                     (400001),
     access                      (mb::ReadWrite),
     format                      (mb::Dec16),
+    measureUnit                 (QString()),
     comment                     (QString()),
     variableLength              (20),
     swapBytes                   (mb::SwapNo),
@@ -99,6 +101,8 @@ mbCoreDataViewItem::mbCoreDataViewItem(QObject *parent) : QObject(parent)
     m_address                     = mb::toAddress(d.address);
     m_access                      = d.access;
     m_format                      = d.format;
+    m_measureUnit                 = d.measureUnit;
+    m_comment                     = d.comment;
     m_variableLength              = d.variableLength;
     m_swapBytes                   = d.swapBytes;
     m_registerOrder               = d.registerOrder;
@@ -384,6 +388,7 @@ MBSETTINGS mbCoreDataViewItem::settings() const
     p[s.address           ] = addressStr();
     p[s.access            ] = accessStr();
     p[s.format            ] = mb::enumKey(format());
+    p[s.measureUnit       ] = measureUnit();
     p[s.comment           ] = comment();
     p[s.variableLength    ] = variableLength();
     p[s.swapBytes         ] = mb::enumKey(swapBytes());
@@ -443,6 +448,13 @@ bool mbCoreDataViewItem::setSettings(const MBSETTINGS &settings)
         auto v = mb::enumAccessValue(it.value(), &ok);
         if (ok)
             setAccess(v);
+    }
+
+    it = settings.find(s.measureUnit);
+    if (it != end)
+    {
+        QVariant var = it.value();
+        setMeasureUnit(var.toString());
     }
 
     it = settings.find(s.comment);

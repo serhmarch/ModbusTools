@@ -27,6 +27,7 @@
 
 class QComboBox;
 class QLineEdit;
+class QPlainTextEdit;
 class QSpinBox;
 class QDoubleSpinBox;
 class QToolButton;
@@ -67,6 +68,8 @@ protected:
     void fillForm(const MBSETTINGS &settings);
     void fillFormAccess(const QVariant &v);
     void fillFormFormat(const QVariant &v);
+    void fillFormMeasureUnit(const QVariant &v);
+    void fillFormComment(const QVariant &v);
     void fillFormSwapBytes(const QVariant &v, mbCoreDevice *dev = nullptr);
     void fillFormRegisterOrder(const QVariant &v, mbCoreDevice *dev = nullptr);
     void fillFormByteArrayFormat(const QVariant &v, mbCoreDevice *dev = nullptr);
@@ -85,6 +88,8 @@ protected:
     void fillData(MBSETTINGS &settings) const;
     void fillDataAccess(MBSETTINGS &settings, const QString &key) const;
     void fillDataFormat(MBSETTINGS &settings, const QString &key) const;
+    void fillDataMeasureUnit(MBSETTINGS &settings, const QString &key) const;
+    void fillDataComment(MBSETTINGS &settings, const QString &key) const;
     void fillDataSwapBytes(MBSETTINGS &settings, const QString &key) const;
     void fillDataRegisterOrder(MBSETTINGS &settings, const QString &key) const;
     void fillDataByteArrayFormat(MBSETTINGS &settings, const QString &key) const;
@@ -143,6 +148,8 @@ protected:
         QSpinBox         *spCount                          ;
         QComboBox        *cmbFormat                        ;
         QSpinBox         *spLength                         ;
+        QComboBox        *cmbMeasureUnit                   ;
+        QPlainTextEdit   *txtComment                       ;
         QComboBox        *cmbSwapBytes                     ;
         QComboBox        *cmbRegisterOrder                 ;
         QComboBox        *cmbByteArrayFormat               ;

@@ -127,4 +127,98 @@ void fillDigitalFormatComboBox(QComboBox *cmb)
         cmb->addItem(QString(ls.at(i)));
 }
 
+void fillMeasureUnitComboBox(QComboBox *cmb)
+{
+    // Note: non-ASCII symbols are given as \u escapes to stay independent of source file encoding
+    static const QStringList units =
+    {
+        QString(),                      // no unit
+        // Ratio
+        QStringLiteral("%"),
+        QStringLiteral("ppm"),
+        // Temperature
+        QStringLiteral("°C"),      // °C
+        QStringLiteral("°F"),      // °F
+        QStringLiteral("K"),
+        // Voltage
+        QStringLiteral("mV"),
+        QStringLiteral("V"),
+        QStringLiteral("kV"),
+        // Current
+        QStringLiteral("µA"),      // µA
+        QStringLiteral("mA"),
+        QStringLiteral("A"),
+        QStringLiteral("kA"),
+        // Power
+        QStringLiteral("W"),
+        QStringLiteral("kW"),
+        QStringLiteral("MW"),
+        QStringLiteral("VA"),
+        QStringLiteral("kVA"),
+        QStringLiteral("var"),
+        QStringLiteral("kvar"),
+        // Energy
+        QStringLiteral("Wh"),
+        QStringLiteral("kWh"),
+        QStringLiteral("MWh"),
+        QStringLiteral("kvarh"),
+        QStringLiteral("J"),
+        QStringLiteral("kJ"),
+        // Frequency, resistance
+        QStringLiteral("Hz"),
+        QStringLiteral("kHz"),
+        QStringLiteral("Ω"),       // Ω
+        QStringLiteral("kΩ"),      // kΩ
+        // Pressure
+        QStringLiteral("Pa"),
+        QStringLiteral("kPa"),
+        QStringLiteral("MPa"),
+        QStringLiteral("mbar"),
+        QStringLiteral("bar"),
+        QStringLiteral("psi"),
+        // Flow
+        QStringLiteral("l/s"),
+        QStringLiteral("l/min"),
+        QStringLiteral("l/h"),
+        QStringLiteral("m³/h"),    // m³/h
+        QStringLiteral("kg/h"),
+        QStringLiteral("t/h"),
+        // Volume, mass
+        QStringLiteral("l"),
+        QStringLiteral("m³"),      // m³
+        QStringLiteral("g"),
+        QStringLiteral("kg"),
+        QStringLiteral("t"),
+        // Length, level, position
+        QStringLiteral("mm"),
+        QStringLiteral("cm"),
+        QStringLiteral("m"),
+        QStringLiteral("km"),
+        // Speed, rotation
+        QStringLiteral("m/s"),
+        QStringLiteral("km/h"),
+        QStringLiteral("rpm"),
+        // Force, torque
+        QStringLiteral("N"),
+        QStringLiteral("kN"),
+        QStringLiteral("N·m"),     // N·m
+        // Time
+        QStringLiteral("ms"),
+        QStringLiteral("s"),
+        QStringLiteral("min"),
+        QStringLiteral("h"),
+        // Environment, analytics
+        QStringLiteral("%RH"),
+        QStringLiteral("lx"),
+        QStringLiteral("dB"),
+        QStringLiteral("pH"),
+        QStringLiteral("µS/cm"),   // µS/cm
+        QStringLiteral("mg/l"),
+    };
+
+    cmb->setEditable(true);
+    cmb->setInsertPolicy(QComboBox::NoInsert);
+    cmb->addItems(units);
+}
+
 } // namespace mb

@@ -61,6 +61,8 @@ MBTOOLS_EXPORT void fillProtocolTypeComboBox(QComboBox *cmb);
 /// \details Fill digital format combo box
 MBTOOLS_EXPORT void fillDigitalFormatComboBox(QComboBox *cmb);
 
+/// \details Fill measure unit combo box
+MBTOOLS_EXPORT void fillMeasureUnitComboBox(QComboBox *cmb);
 
 } // namespace mb
 

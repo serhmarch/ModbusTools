@@ -90,6 +90,8 @@ QVariant mbCoreDataViewModel::data(const QModelIndex &index, int role) const
             return item->accessStr();
         case mbCoreDataView::Format:
             return item->formatStr();
+        case mbCoreDataView::MeasureUnit:
+            return item->measureUnit();
         case mbCoreDataView::Comment:
             return item->comment();
         case mbCoreDataView::Value:
@@ -127,6 +129,9 @@ bool mbCoreDataViewModel::setData(const QModelIndex &index, const QVariant &valu
             return true;
         case mbCoreDataView::Format:
             item->setFormatStr(value.toString());
+            return true;
+        case mbCoreDataView::MeasureUnit:
+            item->setMeasureUnit(value.toString());
             return true;
         case mbCoreDataView::Comment:
             item->setComment(value.toString());
