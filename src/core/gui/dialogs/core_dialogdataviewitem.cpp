@@ -210,7 +210,6 @@ MBSETTINGS mbCoreDialogDataViewItem::cachedSettings() const
     m[prefix+ds.count            ] = m_ui.spCount->value();
     m[prefix+vs.format           ] = m_ui.cmbFormat->currentText();
     m[prefix+vs.measureUnit      ] = m_ui.cmbMeasureUnit->currentText();
-    m[prefix+vs.comment          ] = m_ui.txtComment->toPlainText();
     m[prefix+vs.swapBytes        ] = m_ui.cmbSwapBytes->currentText();
     m[prefix+vs.registerOrder    ] = m_ui.cmbRegisterOrder->currentText();
     m[prefix+vs.byteArrayFormat  ] = m_ui.cmbByteArrayFormat->currentText();
@@ -248,7 +247,6 @@ void mbCoreDialogDataViewItem::setCachedSettings(const MBSETTINGS &m)
     it = m.find(prefix+vs.access            ); if (it != end) fillFormAccess            (it.value());
     it = m.find(prefix+vs.format            ); if (it != end) fillFormFormat            (it.value());
     it = m.find(prefix+vs.measureUnit       ); if (it != end) fillFormMeasureUnit       (it.value());
-    it = m.find(prefix+vs.comment           ); if (it != end) fillFormComment           (it.value());
     it = m.find(prefix+vs.device            ); if (it != end) m_ui.cmbDevice->setCurrentText(it.value().toString());
     it = m.find(prefix+vs.variableLength    ); if (it != end) setVariableLength         (it.value().toInt());
     it = m.find(prefix+ds.count             ); if (it != end) m_ui.spCount->setValue    (it.value().toInt());
@@ -323,7 +321,6 @@ void mbCoreDialogDataViewItem::fillForm(const MBSETTINGS &settings)
         it = settings.find(sItem.access            ); if (it != end) fillFormAccess            (it.value());
         it = settings.find(sItem.format            ); if (it != end) fillFormFormat            (it.value());
         it = settings.find(sItem.measureUnit       ); if (it != end) fillFormMeasureUnit       (it.value());
-        it = settings.find(sItem.comment           ); if (it != end) fillFormComment           (it.value());
         it = settings.find(sItem.variableLength    ); if (it != end) setVariableLength         (it.value().toInt());
         it = settings.find(sItem.swapBytes         ); if (it != end) fillFormSwapBytes         (it.value());
         it = settings.find(sItem.registerOrder     ); if (it != end) fillFormRegisterOrder     (it.value());
@@ -371,11 +368,6 @@ void mbCoreDialogDataViewItem::fillFormFormat(const QVariant &v)
 void mbCoreDialogDataViewItem::fillFormMeasureUnit(const QVariant &v)
 {
     m_ui.cmbMeasureUnit->setCurrentText(v.toString());
-}
-
-void mbCoreDialogDataViewItem::fillFormComment(const QVariant &v)
-{
-    m_ui.txtComment->setPlainText(v.toString());
 }
 
 void mbCoreDialogDataViewItem::fillFormSwapBytes(const QVariant &v, mbCoreDevice *dev)
@@ -610,7 +602,6 @@ void mbCoreDialogDataViewItem::fillData(MBSETTINGS &settings) const
     fillDataAccess(settings, sItem.access);
     fillDataFormat(settings, sItem.format);
     fillDataMeasureUnit(settings, sItem.measureUnit);
-    fillDataComment(settings, sItem.comment);
     fillDataSwapBytes(settings, sItem.swapBytes);
     fillDataRegisterOrder(settings, sItem.registerOrder);
     fillDataByteArrayFormat(settings, sItem.byteArrayFormat);
@@ -641,11 +632,6 @@ void mbCoreDialogDataViewItem::fillDataFormat(MBSETTINGS &settings, const QStrin
 void mbCoreDialogDataViewItem::fillDataMeasureUnit(MBSETTINGS &settings, const QString &key) const
 {
     settings[key] = m_ui.cmbMeasureUnit->currentText();
-}
-
-void mbCoreDialogDataViewItem::fillDataComment(MBSETTINGS &settings, const QString &key) const
-{
-    settings[key] = m_ui.txtComment->toPlainText();
 }
 
 void mbCoreDialogDataViewItem::fillDataSwapBytes(MBSETTINGS &settings, const QString &key) const

@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>280</width>
-    <height>380</height>
+    <height>320</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -41,26 +41,20 @@
          </property>
         </widget>
        </item>
-       <item row="14" column="1">
-        <spacer name="verticalSpacer">
-         <property name="orientation">
-          <enum>Qt::Vertical</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>20</width>
-           <height>40</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-       <item row="2" column="1">
-        <widget class="QComboBox" name="cmbAccess"/>
-       </item>
        <item row="2" column="0">
         <widget class="QLabel" name="label_5">
          <property name="text">
           <string>Access</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1">
+        <widget class="QComboBox" name="cmbAccess"/>
+       </item>
+       <item row="3" column="0">
+        <widget class="QLabel" name="label_2">
+         <property name="text">
+          <string>Count</string>
          </property>
         </widget>
        </item>
@@ -77,20 +71,20 @@
          </property>
         </widget>
        </item>
-       <item row="3" column="0">
-        <widget class="QLabel" name="label_2">
+       <item row="4" column="0">
+        <widget class="QLabel" name="label_3">
          <property name="text">
-          <string>Count</string>
+          <string>Format</string>
          </property>
         </widget>
        </item>
        <item row="4" column="1">
         <widget class="QComboBox" name="cmbFormat"/>
        </item>
-       <item row="4" column="0">
-        <widget class="QLabel" name="label_3">
+       <item row="5" column="0">
+        <widget class="QLabel" name="label_7">
          <property name="text">
-          <string>Format</string>
+          <string>Bytes</string>
          </property>
         </widget>
        </item>
@@ -104,16 +98,6 @@
          </property>
         </widget>
        </item>
-       <item row="5" column="0">
-        <widget class="QLabel" name="label_7">
-         <property name="text">
-          <string>Bytes</string>
-         </property>
-        </widget>
-       </item>
-       <item row="6" column="1">
-        <widget class="QComboBox" name="cmbMeasureUnit"/>
-       </item>
        <item row="6" column="0">
         <widget class="QLabel" name="label_10">
          <property name="text">
@@ -121,15 +105,21 @@
          </property>
         </widget>
        </item>
-       <item row="7" column="1">
-        <widget class="QPlainTextEdit" name="txtComment"/>
+       <item row="6" column="1">
+        <widget class="QComboBox" name="cmbMeasureUnit"/>
        </item>
-       <item row="7" column="0">
-        <widget class="QLabel" name="label_11">
-         <property name="text">
-          <string>Comment</string>
+       <item row="13" column="1">
+        <spacer name="verticalSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
          </property>
-        </widget>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
        </item>
       </layout>
      </widget>

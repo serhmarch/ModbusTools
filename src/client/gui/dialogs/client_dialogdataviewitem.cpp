@@ -68,7 +68,6 @@ mbClientDialogDataViewItem::mbClientDialogDataViewItem(QWidget *parent) :
     m_ui.cmbFormat                         = ui->cmbFormat                        ;
     m_ui.spLength                          = ui->spLength                         ;
     m_ui.cmbMeasureUnit                    = ui->cmbMeasureUnit                   ;
-    m_ui.txtComment                        = ui->txtComment                       ;
     m_ui.cmbSwapBytes                      = ui->cmbSwapBytes                     ;
     m_ui.cmbRegisterOrder                  = ui->cmbRegisterOrder                 ;
     m_ui.cmbByteArrayFormat                = ui->cmbByteArrayFormat               ;
