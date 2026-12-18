@@ -45,6 +45,7 @@
 #include <project/core_device.h>
 #include <project/core_dataview.h>
 #include <project/core_builder.h>
+#include <project/core_mbmap.h>
 
 #include "dialogs/core_dialogs.h"
 #include "dialogs/core_dialogdataviewitem.h"
@@ -484,6 +485,11 @@ void mbCoreUi::menuSlotFileImportProject()
     {
         //m_core->builderCore()->importProject(file);
         mbCoreBuilder *builder = m_core->builderCore();
+        if (mbCoreMbMap::isMapFile(file))
+        {
+            builder->importMbMapProject(file);
+            return;
+        }
         QScopedPointer<mbCoreDomProject> dom(builder->newDomProject());
         if (builder->loadXml(file, dom.data()))
         {

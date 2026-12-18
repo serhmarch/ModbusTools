@@ -184,6 +184,26 @@ void mbServerBuilder::fillProject(mbCoreProject *obj, const QJsonObject &json)
     setWorkingProjectCore(nullptr);
 }
 
+void mbServerBuilder::joinProjects(mbCoreProject *dest, mbCoreProject *other)
+{
+    mbCoreBuilder::joinProjects(dest, other);
+    
+    auto *cdest = static_cast<mbServerProject*>(dest);
+    auto *cother = static_cast<mbServerProject*>(other);
+
+    Q_FOREACH(auto *d, cother->simActions())
+    {
+        cother->simActionRemove(d);
+        cdest->simActionAdd(d);
+    }
+
+    Q_FOREACH(auto *d, cother->scriptModules())
+    {
+        cother->scriptModuleRemove(d);
+        cdest->scriptModuleAdd(d);
+    }
+}
+
 void mbServerBuilder::fillPort(mbCorePort *obj, const mbCoreDomPort *dom)
 {
     mbCoreBuilder::fillPort(obj, dom);

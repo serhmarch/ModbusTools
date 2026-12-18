@@ -95,6 +95,13 @@ bool mbCoreBuilder::saveCore(mbCoreProject *project)
 
 bool mbCoreBuilder::importProject(const QString &file)
 {
+    if (mbCoreMbMap::isMapFile(file))
+        return importMbMapProject(file);
+    return importXmlProject(file);
+}
+
+bool mbCoreBuilder::importXmlProject(const QString &file)
+{
     mbCoreProject *project = m_project;
     if (!project)
         return false;
@@ -123,6 +130,42 @@ bool mbCoreBuilder::importProject(const QString &file)
         return true;
     }
     return false;
+}
+
+bool mbCoreBuilder::importMbMapProject(const QString &file)
+{
+    if (!m_project)
+        return false;
+
+    QJsonObject json;
+    if (loadMbMap(file, json))
+    {
+        QScopedPointer<mbCoreProject> tmp(toProject(json));
+        joinProjects(m_project, tmp.data());
+        return true;
+    }
+    return false;
+}
+
+void mbCoreBuilder::joinProjects(mbCoreProject *dest, mbCoreProject *other)
+{
+    Q_FOREACH(mbCoreDevice *d, other->devicesCore())
+    {
+        other->deviceRemove(d);
+        dest->deviceAdd(d);
+    }
+
+    Q_FOREACH(mbCorePort *d, other->portsCore())
+    {
+        other->portRemove(d);
+        dest->portAdd(d);
+    }
+
+    Q_FOREACH(mbCoreDataView *d, other->dataViewsCore())
+    {
+        other->dataViewRemove(d);
+        dest->dataViewAdd(d);
+    }
 }
 
 mbCoreProject *mbCoreBuilder::loadXml(const QString &file)
@@ -818,8 +861,9 @@ void mbCoreBuilder::fillDataViewItem(mbCoreDataViewItem *obj, const QJsonObject 
         obj->setComment(mbCoreMbMap::describe(json));
     obj->setAddress(adr);
     obj->setScaleEnabled(obj->scaleK() != 1 || obj->scaleOffset() != 0); 
-    if (m_workingProject)
-        obj->setDeviceCore(m_workingProject->deviceCoreAt(0));
+    auto *project = projectCore();
+    if (project)
+        obj->setDeviceCore(project->deviceCoreAt(0));
 }
 
 void mbCoreBuilder::fillMbMapProject(QJsonObject &json, const mbCoreProject *obj)

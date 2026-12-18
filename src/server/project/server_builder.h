@@ -99,6 +99,7 @@ public:
 public: // 'mbCoreBuilder'-interface
     void fillProject(mbCoreProject *obj, const mbCoreDomProject *dom) override;
     void fillProject(mbCoreProject *obj, const QJsonObject &json) override;
+    void joinProjects(mbCoreProject *dest, mbCoreProject *other) override;
 
     void fillPort   (mbCorePort    *obj, const mbCoreDomPort    *dom) override;
     void fillDevice (mbCoreDevice  *obj, const mbCoreDomDevice  *dom) override;

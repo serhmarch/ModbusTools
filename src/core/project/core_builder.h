@@ -82,6 +82,9 @@ public:
 
 public:
     virtual bool importProject(const QString &file);
+    virtual bool importXmlProject(const QString &file);
+    virtual bool importMbMapProject(const QString &file);
+    virtual void joinProjects(mbCoreProject *dest, mbCoreProject *other);
 
 public: // .xml project
     virtual mbCoreProject *loadXml(const QString &file);
