@@ -73,6 +73,7 @@ public:
 
 public:
     void fillProject(mbCoreProject *obj, const mbCoreDomProject *dom) override;
+    void fillProject(mbCoreProject *obj, const QJsonObject &json) override;
     void fillDataViewItem(mbCoreDataViewItem *obj, const mbCoreDomDataViewItem *dom) override;
     void fillDomDataViewItem(mbCoreDomDataViewItem *dom, const mbCoreDataViewItem *obj) override;
 

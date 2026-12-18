@@ -119,6 +119,16 @@ void mbClientBuilder::fillProject(mbCoreProject *obj, const mbCoreDomProject *do
     setWorkingProjectCore(nullptr);
 }
 
+void mbClientBuilder::fillProject(mbCoreProject *obj, const QJsonObject &json)
+{
+    mbCoreBuilder::fillProject(obj, json);
+    auto *project = static_cast<mbClientProject*>(obj);
+    setWorkingProjectCore(project);
+    auto *port = project->portAt(0);
+    port->deviceAdd(project->deviceAt(0));
+    setWorkingProjectCore(nullptr);
+}
+
 void mbClientBuilder::fillDataViewItem (mbCoreDataViewItem *obj, const mbCoreDomDataViewItem *dom)
 {
     mbCoreBuilder::fillDataViewItem(obj, dom);

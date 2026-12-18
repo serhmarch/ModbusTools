@@ -25,6 +25,9 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QSettings>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QJsonArray>
 
 #include <core.h>
 #include <task/core_taskfactoryinfo.h>
@@ -78,11 +81,15 @@ mbCoreBuilder::mbCoreBuilder(QObject *parent) :
 
 mbCoreProject *mbCoreBuilder::loadCore(const QString &file)
 {
+    if (mbCoreMbMap::isMapFile(file))
+        return loadMbMap(file);
     return loadXml(file);
 }
 
 bool mbCoreBuilder::saveCore(mbCoreProject *project)
 {
+    if (mbCoreMbMap::isMapFile(project->absoluteFilePath()))
+        return saveMbMap(project);
     return saveXml(project);
 }
 
@@ -240,6 +247,98 @@ bool mbCoreBuilder::saveXml(QIODevice *io, const mbCoreDom *dom)
     return true;
 }
 
+mbCoreProject *mbCoreBuilder::loadMbMap(const QString &file)
+{
+    QJsonObject json;
+    if (loadMbMap(file, json))
+    {
+        mbCoreProject* project = toProject(json);
+        project->setAbsoluteFilePath(file);
+        refreshProjectFileInfo(project);
+        return project;
+    }
+    return nullptr;
+}
+
+bool mbCoreBuilder::saveMbMap(mbCoreProject *project)
+{
+    beginSaveProject(project);
+    QJsonObject json = toMbMapProject(project);
+    if (!json.isEmpty())
+        return false;
+    // Make sure that path is exists
+    QDir dir;
+    if (!dir.mkpath(project->absoluteDirPath()))
+    {
+        setError(QString("Can't create project directory '%1'").arg(project->absoluteDirPath()));
+        return false;
+    }
+    bool r = saveMbMap(project->absoluteFilePath(), json);
+    refreshProjectFileInfo(project);
+    return r;
+}
+
+bool mbCoreBuilder::loadMbMap(const QString &file, QJsonObject &json)
+{
+    QFile qf(file);
+    if (!qf.open(QIODevice::ReadOnly))
+    {
+        setError(qf.errorString());
+        return false;
+    }
+    bool r = loadMbMap(&qf, json);
+    qf.close();
+    return r;
+}
+
+bool mbCoreBuilder::loadMbMap(QIODevice *io, QJsonObject &json)
+{
+    QByteArray content = io->readAll();
+    if (content.startsWith("\xEF\xBB\xBF"))
+        content.remove(0, 3);
+
+    QJsonParseError parseError;
+    QJsonDocument doc = QJsonDocument::fromJson(content, &parseError);
+    if ((parseError.error != QJsonParseError::NoError) || !doc.isObject())
+    {
+        setError(QStringLiteral("Not a valid JSON file: %1").arg(parseError.errorString()));
+        return false;
+    }
+    QJsonObject root = doc.object();
+    QJsonObject::const_iterator it = root.constFind(QStringLiteral("mbmap"));
+    if (it == root.constEnd())
+    {
+        setError(QStringLiteral("Not a .mbmap file: the \"mbmap\" version is missing"));
+        return false;
+    }
+    auto n = it.value().toInt();
+    if (n != 2)
+    {
+        setError(QStringLiteral("Unsupported .mbmap version %1 (version 2 is supported)").arg(n));
+        return false;
+    }
+    json = root;
+    return true;
+}
+
+bool mbCoreBuilder::saveMbMap(const QString &file, const QJsonObject &json)
+{
+    QFile qf(file);
+    if (!qf.open(QIODevice::WriteOnly))
+    {
+        setError(qf.errorString());
+        return false;
+    }
+    bool r = saveMbMap(&qf, json);
+    qf.close();
+    return r;
+}
+
+bool mbCoreBuilder::saveMbMap(QIODevice *io, const QJsonObject &json)
+{
+    return false;
+}
+
 QStringList mbCoreBuilder::csvDataViewItemAttributes() const
 {
     const mbCoreDataViewItem::Strings &s = mbCoreDataViewItem::Strings::instance();
@@ -375,6 +474,76 @@ MBSETTINGS mbCoreBuilder::toSettings(const mbCoreDataViewItem *item, bool proces
     if (processValue)
         sets[s.value] = item->value();
     return sets;
+}
+
+mbCoreProject *mbCoreBuilder::toProject(const QJsonObject &json)
+{
+    mbCoreProject *project = newProject();
+    fillProject(project, json);
+    return project;
+}
+
+mbCorePort *mbCoreBuilder::toPort(const QJsonObject &json)
+{
+    mbCorePort *port = newPort();
+    fillPort(port, json);
+    return port;
+}
+
+mbCoreDevice *mbCoreBuilder::toDevice(const QJsonObject &json)
+{
+    mbCoreDevice *device = newDevice();
+    fillDevice(device, json);
+    return device;
+}
+
+mbCoreDataView *mbCoreBuilder::toDataView(const QJsonObject &json)
+{
+    mbCoreDataView *data = newDataView();
+    fillDataView(data, json);
+    return data;
+}
+
+mbCoreDataViewItem *mbCoreBuilder::toDataViewItem(const QJsonObject &json, int adressBase)
+{
+    mbCoreDataViewItem *item = newDataViewItem();
+    fillDataViewItem(item, json, adressBase);
+    return item;
+}
+
+QJsonObject mbCoreBuilder::toMbMapProject(const mbCoreProject *cfg)
+{
+    auto json = QJsonObject();
+    fillMbMapProject(json, cfg);
+    return json;
+}
+
+QJsonObject mbCoreBuilder::toMbMapPort(const mbCorePort *cfg)
+{
+    auto json = QJsonObject();
+    fillMbMapPort(json, cfg);
+    return json;
+}
+
+QJsonObject mbCoreBuilder::toMbMapDevice(const mbCoreDevice *cfg)
+{
+    auto json = QJsonObject();
+    fillMbMapDevice(json, cfg);
+    return json;
+}
+
+QJsonObject mbCoreBuilder::toMbMapDataView(const mbCoreDataView *cfg)
+{
+    auto json = QJsonObject();
+    fillMbMapDataView(json, cfg);
+    return json;
+}
+
+QJsonObject mbCoreBuilder::toMbMapDataViewItem(const mbCoreDataViewItem *cfg)
+{
+    auto json = QJsonObject();
+    fillMbMapDataViewItem(json, cfg);
+    return json;
 }
 
 void mbCoreBuilder::fillProject(mbCoreProject *obj, const mbCoreDomProject *dom)
@@ -525,7 +694,6 @@ void mbCoreBuilder::fillDomDataView(mbCoreDomDataView *dom, const mbCoreDataView
     {
         mbCoreDomDataViewItem *domItem = toDomDataViewItem(item);
         domItems.append(domItem);
-
     }
     dom->setItems(domItems);
 }
@@ -543,6 +711,135 @@ void mbCoreBuilder::fillDomDataViewItem(mbCoreDomDataViewItem *dom, const mbCore
         settings[mbCoreDataViewItem::Strings::instance().format] = mb::toString(mb::Bit);
     //-----------------------------------------------------------------
     dom->setSettings(settings);
+}
+
+void mbCoreBuilder::fillProject(mbCoreProject *obj, const QJsonObject &json)
+{
+    m_workingProject = obj;
+    obj->setName(json.value("model").toString());
+    obj->setAuthor(json.value("vendor").toString());
+    obj->setComment(json.value("description").toString());
+    //obj->setVersionStr(json.value("version").toString());
+    obj->setEditNumber(mbCoreMbMap::toInt(json.value("revision")));
+
+    // mbmap has only one device and one port, so we can create them here
+    auto *port = toPort(json);
+    obj->portAdd(port);
+
+    auto *dev = toDevice(json);
+    obj->deviceAdd(dev);
+
+    auto *view = toDataView(json);
+    obj->dataViewAdd(view);
+
+    m_workingProject = nullptr;
+}
+
+void mbCoreBuilder::fillPort(mbCorePort *obj, const QJsonObject &json)
+{
+    QJsonObject::const_iterator it;
+
+    it = json.find("protocol"); if (it != json.end()) obj->setType(mbCoreMbMap::toProtocolType(*it));
+    it = json.find("port"    ); if (it != json.end()) obj->setPort(mbCoreMbMap::toInt(*it));
+    it = json.find("parity"  ); if (it != json.end()) obj->setParity(mbCoreMbMap::toParity(*it));
+    it = json.find("baudrate"); if (it != json.end()) obj->setBaudRate(mbCoreMbMap::toBaudRate(*it));
+    it = json.find("databits"); if (it != json.end()) obj->setDataBits(mbCoreMbMap::toDataBits(*it));
+    it = json.find("stopbits"); if (it != json.end()) obj->setStopBits(mbCoreMbMap::toStopBits(*it));
+
+}
+
+void mbCoreBuilder::fillDevice(mbCoreDevice *obj, const QJsonObject &json)
+{
+    QJsonObject::const_iterator it;
+
+    //it = json.find("unit_id"); if (it != json.end()) obj->setUnit(it.value().toInt());
+    it = json.find("byte_order"); if (it != json.end()) obj->setSwapBytes(mbCoreMbMap::toSwapData(*it));
+    it = json.find("word_order"); if (it != json.end()) obj->setRegisterOrder(mbCoreMbMap::toRegisterOrder(*it));
+    it = json.find("max_read_registers");
+    if (it != json.end())
+    {
+        int max = mbCoreMbMap::toInt(*it);
+        obj->setMaxReadInputRegisters(max);
+        obj->setMaxReadHoldingRegisters(max);
+    }
+    it = json.find("max_read_bits");
+    if (it != json.end())
+    {
+        int max = mbCoreMbMap::toInt(*it);
+        obj->setMaxReadInputRegisters(max);
+        obj->setMaxReadHoldingRegisters(max);
+    }
+}
+
+void mbCoreBuilder::fillDataView(mbCoreDataView *obj, const QJsonObject &json)
+{
+    int adressBase = mbCoreMbMap::toInt(json.value("address_base"));
+
+    const QJsonArray registers = json.value(QStringLiteral("registers")).toArray();
+    for (const auto &item : registers)
+    {
+        auto *dvItem = toDataViewItem(item.toObject(), adressBase);
+        obj->itemAdd(dvItem);
+    }
+}
+
+void mbCoreBuilder::fillDataViewItem(mbCoreDataViewItem *obj, const QJsonObject &json, int adressBase)
+{
+    Modbus::Address adr;
+
+    QJsonObject::const_iterator it;
+
+    it = json.find("area"       ); if (it != json.end()) adr.setType(mbCoreMbMap::toMemoryType(*it));
+    it = json.find("address"    ); if (it != json.end()) adr.setOffset(mbCoreMbMap::toInt(*it) - adressBase);
+    it = json.find("type"       ); if (it != json.end()) obj->setFormat(mbCoreMbMap::toFormat(*it));
+    it = json.find("length"     ); if (it != json.end()) obj->setVariableLength(mbCoreMbMap::toInt(*it));
+    it = json.find("bit"        );
+    if (it != json.end()) 
+    {
+        obj->setFormat(mb::Bit);
+        adr.setBitOffset(mbCoreMbMap::toInt(*it));
+    }
+    it = json.find("bits"       );
+    if (it != json.end())
+    {
+        obj->setFormat(mb::DecBits);
+        adr.setBitFieldLen(mbCoreMbMap::toInt(*it));
+    }
+    it = json.find("scale"      ); if (it != json.end()) obj->setScaleK(it.value().toDouble());
+    it = json.find("offset"     ); if (it != json.end()) obj->setScaleOffset(it.value().toDouble());
+    it = json.find("unit"       ); if (it != json.end()) obj->setMeasureUnit(it.value().toString());
+    it = json.find("access"     ); if (it != json.end()) obj->setAccess(mbCoreMbMap::toAccess(*it));
+    it = json.find("byte_order" ); if (it != json.end()) obj->setSwapBytes(mbCoreMbMap::toSwapData(*it));
+    it = json.find("word_order" ); if (it != json.end()) obj->setRegisterOrder(mbCoreMbMap::toRegisterOrder(*it));
+    it = json.find("comment"    ); if (it != json.end()) obj->setComment(it.value().toString());
+    it = json.find("description"); if (it != json.end()) obj->setComment(it.value().toString());
+
+    if (obj->comment().isEmpty())
+        obj->setComment(mbCoreMbMap::describe(json));
+    obj->setAddress(adr);
+    obj->setScaleEnabled(obj->scaleK() != 1 || obj->scaleOffset() != 0); 
+    if (m_workingProject)
+        obj->setDeviceCore(m_workingProject->deviceCoreAt(0));
+}
+
+void mbCoreBuilder::fillMbMapProject(QJsonObject &json, const mbCoreProject *obj)
+{
+}
+
+void mbCoreBuilder::fillMbMapPort(QJsonObject &json, const mbCorePort *obj)
+{
+}
+
+void mbCoreBuilder::fillMbMapDevice(QJsonObject &json, const mbCoreDevice *obj)
+{
+}
+
+void mbCoreBuilder::fillMbMapDataView(QJsonObject &json, const mbCoreDataView *obj)
+{
+}
+
+void mbCoreBuilder::fillMbMapDataViewItem(QJsonObject &json, const mbCoreDataViewItem *obj)
+{
 }
 
 mbCorePort *mbCoreBuilder::importPort(const QString &file)
@@ -593,64 +890,7 @@ mbCoreDataView *mbCoreBuilder::importDataViewCsv(const QString &file)
 
 mbCoreDataView *mbCoreBuilder::importDataViewMbMap(const QString &file)
 {
-    QFile qf(file);
-    if (!qf.open(QIODevice::ReadOnly))
-    {
-        setError(qf.errorString());
-        return nullptr;
-    }
-    QString name, error;
-    QList<MBSETTINGS> settings = mbCoreMbMap::parse(qf.readAll(), &name, &error);
-    if (!error.isEmpty())
-    {
-        setError(error);
-        return nullptr;
-    }
-    QList<mbCoreDataViewItem*> items;
-    // A map describes one device: with a single device in the project, use it
-    mbCoreProject *project = projectCore();
-    mbCoreDevice *device = (project && (project->deviceCount() == 1)) ? project->deviceCore(0) : nullptr;
-    for (const MBSETTINGS &sets : settings)
-    {
-        mbCoreDataViewItem *item = toDataViewItem(sets);
-        if (device)
-            item->setDeviceCore(device);
-        items.append(item);
-    }
-    mbCoreDataView *view = newDataView();
-    view->setName(name);
-    if (items.count())
-        view->itemsInsert(items);
-    return view;
-}
-
-QList<mbCoreDataViewItem *> mbCoreBuilder::importDataViewItemsMbMap(const QString &file)
-{
-    QList<mbCoreDataViewItem *> items;
-    QFile qf(file);
-    if (!qf.open(QIODevice::ReadOnly))
-    {
-        setError(qf.errorString());
-        return items;
-    }
-    QString name, error;
-    QList<MBSETTINGS> settings = mbCoreMbMap::parse(qf.readAll(), &name, &error);
-    if (!error.isEmpty())
-    {
-        setError(error);
-        return items;
-    }
-    // A map describes one device: with a single device in the project, use it
-    mbCoreProject *project = projectCore();
-    mbCoreDevice *device = (project && (project->deviceCount() == 1)) ? project->deviceCore(0) : nullptr;
-    for (const MBSETTINGS &sets : settings)
-    {
-        mbCoreDataViewItem *item = toDataViewItem(sets);
-        if (device)
-            item->setDeviceCore(device);
-        items.append(item);
-    }
-    return items;
+    return nullptr;
 }
 
 QList<mbCoreDataViewItem *> mbCoreBuilder::importDataViewItems(const QString &file)
@@ -689,6 +929,11 @@ QList<mbCoreDataViewItem *> mbCoreBuilder::importDataViewItemsCsv(const QString 
     QList<mbCoreDataViewItem *> items = importDataViewItemsCsv(&qf);
     qf.close();
     return items;
+}
+
+QList<mbCoreDataViewItem *> mbCoreBuilder::importDataViewItemsMbMap(const QString &file)
+{
+    return QList<mbCoreDataViewItem *>();
 }
 
 mbCorePort *mbCoreBuilder::importPort(QIODevice *io)

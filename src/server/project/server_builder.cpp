@@ -26,6 +26,11 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QSettings>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QJsonArray>
+
+#include <project/core_mbmap.h>
 
 #include <server.h>
 
@@ -160,6 +165,22 @@ void mbServerBuilder::fillProject(mbCoreProject *obj, const mbCoreDomProject *do
     project->simActionsAdd(toSimActions(static_cast<const mbServerDomProject*>(dom)->simActions()));
     Q_FOREACH(mbServerDomScriptModule *d, static_cast<const mbServerDomProject*>(dom)->scriptModules())
         project->scriptModuleAdd(toScriptModule(d));
+    setWorkingProjectCore(nullptr);
+}
+
+void mbServerBuilder::fillProject(mbCoreProject *obj, const QJsonObject &json)
+{
+    mbCoreBuilder::fillProject(obj, json);
+    auto *project = static_cast<mbServerProject*>(obj);
+    setWorkingProjectCore(project);
+    auto *port = project->portAt(0);
+    auto *device = project->deviceAt(0);
+    quint8 unit = 1;
+    QJsonObject::const_iterator it;
+    it = json.find("unit_id"); if (it != json.end()) unit = mbCoreMbMap::toInt(*it);
+    mbServerDeviceRef *ref = new mbServerDeviceRef(device);
+    ref->setUnits({unit});
+    port->deviceAdd(ref);
     setWorkingProjectCore(nullptr);
 }
 

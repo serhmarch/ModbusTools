@@ -58,6 +58,7 @@ QVariant mbClientDataViewModel::data(const QModelIndex &index, int role) const
             case mbCoreDataView::Address    : return d->addressStr();
             case mbCoreDataView::Access     : return d->accessStr();
             case mbCoreDataView::Format     : return d->formatStr();
+            case mbCoreDataView::MeasureUnit: return d->measureUnit();
             case mbClientDataView::Period   : return d->period();
             case mbCoreDataView::Comment    : return d->comment();
             case mbClientDataView::Status   : return mb::toString(d->status());
@@ -122,6 +123,7 @@ Qt::ItemFlags mbClientDataViewModel::flags(const QModelIndex &index) const
             f |= Qt::ItemIsEditable;
         break;
     case mbCoreDataView::Format:
+    case mbCoreDataView::MeasureUnit:
     case mbCoreDataView::Comment:
         f |= Qt::ItemIsEditable;
         break;

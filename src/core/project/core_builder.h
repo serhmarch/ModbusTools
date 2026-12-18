@@ -28,6 +28,7 @@
 #include <mbcore.h>
 
 class QIODevice;
+class QJsonObject;
 
 class mbCoreProject;
 class mbCorePort;
@@ -92,6 +93,14 @@ public: // .xml project
     bool saveXml(const QString &file, const mbCoreDom *dom);
     bool saveXml(QIODevice *io, const mbCoreDom *dom);
 
+public: // .mbmap project
+    virtual mbCoreProject *loadMbMap(const QString &file);
+    virtual bool saveMbMap(mbCoreProject *project);
+    bool loadMbMap(const QString &file, QJsonObject &json);
+    bool loadMbMap(QIODevice *io, QJsonObject &json);
+    bool saveMbMap(const QString &file, const QJsonObject &json);
+    bool saveMbMap(QIODevice *io, const QJsonObject &json);
+
 public:
     virtual QStringList csvDataViewItemAttributes() const;
 
@@ -125,6 +134,19 @@ public:
 
     MBSETTINGS toSettings(const mbCoreDataViewItem *item, bool processValue = true);
 
+    mbCoreProject         *toProject        (const QJsonObject &json);
+    mbCorePort            *toPort           (const QJsonObject &json);
+    mbCoreDevice          *toDevice         (const QJsonObject &json);
+    mbCoreDataView        *toDataView       (const QJsonObject &json);
+    mbCoreDataViewItem    *toDataViewItem   (const QJsonObject &json, int adressBase = 0);
+
+    QJsonObject toMbMapProject     (const mbCoreProject      *cfg);
+    QJsonObject toMbMapPort        (const mbCorePort         *cfg);
+    QJsonObject toMbMapDevice      (const mbCoreDevice       *cfg);
+    QJsonObject toMbMapDataView    (const mbCoreDataView     *cfg);
+    QJsonObject toMbMapDataViewItem(const mbCoreDataViewItem *cfg);
+
+
 public:
     virtual void fillProject        (mbCoreProject      *obj, const mbCoreDomProject      *dom);
     virtual void fillPort           (mbCorePort         *obj, const mbCoreDomPort         *dom);
@@ -137,6 +159,18 @@ public:
     virtual void fillDomDevice      (mbCoreDomDevice       *dom, const mbCoreDevice       *obj);
     virtual void fillDomDataView    (mbCoreDomDataView     *dom, const mbCoreDataView     *obj);
     virtual void fillDomDataViewItem(mbCoreDomDataViewItem *dom, const mbCoreDataViewItem *obj);
+
+    virtual void fillProject        (mbCoreProject      *obj, const QJsonObject &json);
+    virtual void fillPort           (mbCorePort         *obj, const QJsonObject &json);
+    virtual void fillDevice         (mbCoreDevice       *obj, const QJsonObject &json);
+    virtual void fillDataView       (mbCoreDataView     *obj, const QJsonObject &json);
+    virtual void fillDataViewItem   (mbCoreDataViewItem *obj, const QJsonObject &json, int adressBase = 0);
+
+    virtual void fillMbMapProject     (QJsonObject &json, const mbCoreProject      *obj);
+    virtual void fillMbMapPort        (QJsonObject &json, const mbCorePort         *obj);
+    virtual void fillMbMapDevice      (QJsonObject &json, const mbCoreDevice       *obj);
+    virtual void fillMbMapDataView    (QJsonObject &json, const mbCoreDataView     *obj);
+    virtual void fillMbMapDataViewItem(QJsonObject &json, const mbCoreDataViewItem *obj);
 
 public:
     mbCorePort *importPort(const QString &file);
