@@ -213,6 +213,7 @@ public:
 
 protected:
     QList<mbCoreDataViewItem *> toDataViewItems(DomDataViewItems *dom);
+    QList<mbCoreDataViewItem *> toDataViewItems(const QJsonObject &json);
     DomDataViewItems *toDomDataViewItems(const QList<mbCoreDataViewItem *> &cfg);
 
 protected:

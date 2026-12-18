@@ -816,14 +816,9 @@ void mbCoreBuilder::fillDevice(mbCoreDevice *obj, const QJsonObject &json)
 
 void mbCoreBuilder::fillDataView(mbCoreDataView *obj, const QJsonObject &json)
 {
-    int adressBase = mbCoreMbMap::toInt(json.value("address_base"));
-
-    const QJsonArray registers = json.value(QStringLiteral("registers")).toArray();
-    for (const auto &item : registers)
-    {
-        auto *dvItem = toDataViewItem(item.toObject(), adressBase);
-        obj->itemAdd(dvItem);
-    }
+    auto items = toDataViewItems(json);
+    for (auto item : items)
+        obj->itemAdd(item);
 }
 
 void mbCoreBuilder::fillDataViewItem(mbCoreDataViewItem *obj, const QJsonObject &json, int adressBase)
@@ -934,6 +929,12 @@ mbCoreDataView *mbCoreBuilder::importDataViewCsv(const QString &file)
 
 mbCoreDataView *mbCoreBuilder::importDataViewMbMap(const QString &file)
 {
+    QJsonObject json;
+    if (loadMbMap(file, json))
+    {
+        auto *view = toDataView(json);
+        return view;
+    }
     return nullptr;
 }
 
@@ -977,6 +978,12 @@ QList<mbCoreDataViewItem *> mbCoreBuilder::importDataViewItemsCsv(const QString 
 
 QList<mbCoreDataViewItem *> mbCoreBuilder::importDataViewItemsMbMap(const QString &file)
 {
+    QJsonObject json;
+    if (loadMbMap(file, json))
+    {
+        auto items = toDataViewItems(json);
+        return items;
+    }
     return QList<mbCoreDataViewItem *>();
 }
 
@@ -1172,6 +1179,20 @@ QList<mbCoreDataViewItem *> mbCoreBuilder::toDataViewItems(DomDataViewItems *dom
             ls.append(item);
     }
     return ls;
+}
+
+QList<mbCoreDataViewItem *> mbCoreBuilder::toDataViewItems(const QJsonObject &json)
+{
+    QList<mbCoreDataViewItem *> res;
+
+    int adressBase = mbCoreMbMap::toInt(json.value("address_base"));
+    const QJsonArray registers = json.value(QStringLiteral("registers")).toArray();
+    for (const auto &item : registers)
+    {  
+        auto *dvItem = toDataViewItem(item.toObject(), adressBase);
+        res.append(dvItem);
+    }
+    return res;
 }
 
 DomDataViewItems *mbCoreBuilder::toDomDataViewItems(const QList<mbCoreDataViewItem *> &cfg)
