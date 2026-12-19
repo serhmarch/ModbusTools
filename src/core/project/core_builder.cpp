@@ -307,7 +307,7 @@ bool mbCoreBuilder::saveMbMap(mbCoreProject *project)
 {
     beginSaveProject(project);
     QJsonObject json = toMbMapProject(project);
-    if (!json.isEmpty())
+    if (json.isEmpty())
         return false;
     // Make sure that path is exists
     QDir dir;
@@ -379,7 +379,13 @@ bool mbCoreBuilder::saveMbMap(const QString &file, const QJsonObject &json)
 
 bool mbCoreBuilder::saveMbMap(QIODevice *io, const QJsonObject &json)
 {
-    return false;
+    const QByteArray content = mbCoreMbMap::toJson(json);
+    if (io->write(content) != content.size())
+    {
+        setError(io->errorString());
+        return false;
+    }
+    return true;
 }
 
 QStringList mbCoreBuilder::csvDataViewItemAttributes() const
@@ -809,8 +815,8 @@ void mbCoreBuilder::fillDevice(mbCoreDevice *obj, const QJsonObject &json)
     if (it != json.end())
     {
         int max = mbCoreMbMap::toInt(*it);
-        obj->setMaxReadInputRegisters(max);
-        obj->setMaxReadHoldingRegisters(max);
+        obj->setMaxReadCoils(max);
+        obj->setMaxReadDiscreteInputs(max);
     }
 }
 
@@ -849,11 +855,19 @@ void mbCoreBuilder::fillDataViewItem(mbCoreDataViewItem *obj, const QJsonObject 
     it = json.find("access"     ); if (it != json.end()) obj->setAccess(mbCoreMbMap::toAccess(*it));
     it = json.find("byte_order" ); if (it != json.end()) obj->setSwapBytes(mbCoreMbMap::toSwapData(*it));
     it = json.find("word_order" ); if (it != json.end()) obj->setRegisterOrder(mbCoreMbMap::toRegisterOrder(*it));
-    it = json.find("comment"    ); if (it != json.end()) obj->setComment(it.value().toString());
-    it = json.find("description"); if (it != json.end()) obj->setComment(it.value().toString());
-
-    if (obj->comment().isEmpty())
-        obj->setComment(mbCoreMbMap::describe(json));
+    bool hasDescription = false;
+    it = json.find("description");
+    if (it != json.end()) 
+    {
+        hasDescription = true;
+        obj->setComment(it.value().toString());
+    }
+    if (!hasDescription)
+    {
+        it = json.find("comment"    ); if (it != json.end()) obj->setComment(it.value().toString());
+        if (obj->comment().isEmpty())
+            obj->setComment(mbCoreMbMap::describe(json));
+    }
     obj->setAddress(adr);
     obj->setScaleEnabled(obj->scaleK() != 1 || obj->scaleOffset() != 0); 
     auto *project = projectCore();
@@ -863,22 +877,177 @@ void mbCoreBuilder::fillDataViewItem(mbCoreDataViewItem *obj, const QJsonObject 
 
 void mbCoreBuilder::fillMbMapProject(QJsonObject &json, const mbCoreProject *obj)
 {
+    setWorkingProjectCore(const_cast<mbCoreProject*>(obj));
+
+    // `vendor` and `model` are required and must not be empty
+    const QString unknown = QStringLiteral("Unknown");
+    // `$schema` is ignored by readers; it lets editors validate the file
+    json.insert(QStringLiteral("$schema"), mbCoreMbMap::Strings::instance().schema);
+    json.insert(QStringLiteral("mbmap"), 2);
+    json.insert(QStringLiteral("vendor"), obj->author().isEmpty() ? unknown : obj->author());
+    json.insert(QStringLiteral("model") , obj->name  ().isEmpty() ? unknown : obj->name  ());
+    if (!obj->comment().isEmpty())
+        json.insert(QStringLiteral("description"), obj->comment());
+    if (obj->editNumber() >= 1)
+        json.insert(QStringLiteral("revision"), obj->editNumber());
+    // Register `address` is the ModbusTools offset, which starts at 0
+    json.insert(QStringLiteral("address_base"), 0);
+
+    // A map describes one device on one connection: the first port and the first device
+    if (mbCorePort *port = obj->portCore(0))
+        fillMbMapPort(json, port);
+    if (mbCoreDevice *device = obj->deviceCore(0))
+        fillMbMapDevice(json, device);
+    else
+    {
+        // The ModbusTools defaults, which differ from the mbmap ones
+        json.insert(QStringLiteral("byte_order"), mbCoreMbMap::fromSwapData(mb::getSwapBytes(nullptr, mb::DefaultSwapData)));
+        json.insert(QStringLiteral("word_order"), mbCoreMbMap::fromRegisterOrder(mb::getRegisterOrder(nullptr, mb::DefaultRegisterOrder)));
+    }
+
+    // Registers of all data views, in one list
+    json.insert(QStringLiteral("registers"), QJsonArray());
+    Q_FOREACH (mbCoreDataView *dataView, obj->dataViewsCore())
+        fillMbMapDataView(json, dataView);
+
+    setWorkingProjectCore(nullptr);
 }
 
 void mbCoreBuilder::fillMbMapPort(QJsonObject &json, const mbCorePort *obj)
 {
+    // Other protocols have no mbmap equivalent: the map keeps its default ("tcp+rtu")
+    const QString protocol = mbCoreMbMap::fromProtocolType(obj->type());
+    if (protocol.isEmpty())
+        return;
+    json.insert(QStringLiteral("protocol"), protocol);
+    switch (obj->type())
+    {
+    case Modbus::TCP:
+        if (obj->port() >= 1)
+            json.insert(QStringLiteral("port"), obj->port());
+        return;
+    }
+    if (obj->baudRate() > 0)
+        json.insert(QStringLiteral("baudrate"), static_cast<int>(obj->baudRate()));
+    const QString parity = mbCoreMbMap::fromParity(obj->parity());
+    if (!parity.isEmpty())
+        json.insert(QStringLiteral("parity"), parity);
+    if ((obj->dataBits() == 7) || (obj->dataBits() == 8))
+        json.insert(QStringLiteral("databits"), obj->dataBits());
+    switch (obj->stopBits())
+    {
+    case Modbus::OneStop: json.insert(QStringLiteral("stopbits"), 1); break;
+    case Modbus::TwoStop: json.insert(QStringLiteral("stopbits"), 2); break;
+    default: break; // 1.5 stop bits have no equivalent
+    }
 }
 
 void mbCoreBuilder::fillMbMapDevice(QJsonObject &json, const mbCoreDevice *obj)
 {
+    // Always written: the ModbusTools defaults differ from the mbmap ones
+    mbCoreDevice *device = const_cast<mbCoreDevice*>(obj);
+    const QString byteOrder = mbCoreMbMap::fromSwapData(mb::getSwapBytes(device, mb::DefaultSwapData));
+    const QString wordOrder = mbCoreMbMap::fromRegisterOrder(mb::getRegisterOrder(device, mb::DefaultRegisterOrder));
+    if (!byteOrder.isEmpty())
+        json.insert(QStringLiteral("byte_order"), byteOrder);
+    if (!wordOrder.isEmpty())
+        json.insert(QStringLiteral("word_order"), wordOrder);
+
+    // One limit for each unit: registers (input and holding) and bits (coils and discrete inputs)
+    const int maxRegisters = qMin(obj->maxReadInputRegisters(), obj->maxReadHoldingRegisters());
+    if ((maxRegisters >= 1) && (maxRegisters <= 125))
+        json.insert(QStringLiteral("max_read_registers"), maxRegisters);
+    const int maxBits = qMin(obj->maxReadCoils(), obj->maxReadDiscreteInputs());
+    if ((maxBits >= 1) && (maxBits <= 2000))
+        json.insert(QStringLiteral("max_read_bits"), maxBits);
 }
 
 void mbCoreBuilder::fillMbMapDataView(QJsonObject &json, const mbCoreDataView *obj)
 {
+    // Adds to the registers already in `json`, so several data views make one list
+    mbCoreProject *project = projectCore();
+    mbCoreDevice *device = project ? project->deviceCore(0) : nullptr;
+    QJsonArray registers = json.value(QStringLiteral("registers")).toArray();
+    Q_FOREACH (mbCoreDataViewItem *item, obj->itemsCore())
+    {
+        // A map describes one device: items of other devices are left out
+        if (device && item->deviceCore() && (item->deviceCore() != device))
+            continue;
+        QJsonObject reg = toMbMapDataViewItem(item);
+        if (!reg.isEmpty())
+            registers.append(reg);
+    }
+    json.insert(QStringLiteral("registers"), registers);
 }
 
 void mbCoreBuilder::fillMbMapDataViewItem(QJsonObject &json, const mbCoreDataViewItem *obj)
 {
+    const mb::Address adr = obj->address();
+    const mb::Format format = obj->format();
+    const QString area = mbCoreMbMap::fromMemoryType(adr.type());
+    const QString type = mbCoreMbMap::fromFormat(format, adr.type());
+    if (area.isEmpty() || type.isEmpty())
+        return; // no mbmap equivalent (e.g. ByteArray): the item is left out
+
+    // `name` is the address in Modbus notation (e.g. "400001"), whatever notation
+    // the data view shows; the item comment is the `description`
+    json.insert(QStringLiteral("name"   ), mb::toString(adr));
+    json.insert(QStringLiteral("area"   ), area);
+    json.insert(QStringLiteral("address"), static_cast<int>(adr.offset()));
+    json.insert(QStringLiteral("type"   ), type);
+    json.insert(QStringLiteral("description"), obj->comment());
+
+    const bool isRegister = adr.isRegister();
+    const bool isBitField = isRegister && mb::isBitFieldFormat(format);
+    const bool isBool     = (type == QStringLiteral("bool"));
+    const bool isString   = (format == mb::String);
+
+    // `length` counts registers, variableLength() counts bytes
+    if (isString)
+        json.insert(QStringLiteral("length"), qMax(1, (obj->variableLength() + 1) / 2));
+    if (isRegister && (isBool || isBitField))
+        json.insert(QStringLiteral("bit"), adr.bitOffset());
+    if (isBitField)
+        json.insert(QStringLiteral("bits"), adr.bitFieldLen());
+
+    if (!isBool && !isString && obj->isScaleEnabled())
+    {
+        if (obj->scaleK() != 1)
+            json.insert(QStringLiteral("scale"), obj->scaleK());
+        if (obj->scaleOffset() != 0)
+            json.insert(QStringLiteral("offset"), obj->scaleOffset());
+    }
+    if (!obj->measureUnit().isEmpty())
+        json.insert(QStringLiteral("unit"), obj->measureUnit());
+
+    // Discrete inputs and input registers can only be "R", the default
+    if ((adr.type() == Modbus::Memory_0x) || (adr.type() == Modbus::Memory_4x))
+    {
+        const QString access = mbCoreMbMap::fromAccess(obj->access());
+        if (!access.isEmpty() && (obj->access() != mb::Read))
+            json.insert(QStringLiteral("access"), access);
+    }
+
+    // Byte and word order only where they differ from the map's own (the device's)
+    if (isRegister && !isBool && !isBitField)
+    {
+        mbCoreDevice *device = obj->deviceCore();
+        if (!device && projectCore())
+            device = projectCore()->deviceCore(0);
+        const QString mapByteOrder = mbCoreMbMap::fromSwapData(mb::getSwapBytes(device, mb::DefaultSwapData));
+        const QString byteOrder    = mbCoreMbMap::fromSwapData(mb::getSwapBytes(device, obj->swapBytes()));
+        if (!byteOrder.isEmpty() && (byteOrder != mapByteOrder))
+            json.insert(QStringLiteral("byte_order"), byteOrder);
+
+        const bool is64 = type.endsWith(QStringLiteral("64"));
+        if (is64 || type.endsWith(QStringLiteral("32")))
+        {
+            const QString mapWordOrder = mbCoreMbMap::fromRegisterOrder(mb::getRegisterOrder(device, mb::DefaultRegisterOrder));
+            const QString wordOrder    = mbCoreMbMap::fromRegisterOrder(mb::getRegisterOrder(device, obj->registerOrder()), is64);
+            if (!wordOrder.isEmpty() && (wordOrder != mapWordOrder))
+                json.insert(QStringLiteral("word_order"), wordOrder);
+        }
+    }
 }
 
 mbCorePort *mbCoreBuilder::importPort(const QString &file)

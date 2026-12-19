@@ -47,6 +47,7 @@ public:
     struct MBTOOLS_EXPORT Strings
     {
         const QString suffix;   ///< ".mbmap.json"
+        const QString schema;   ///< URL of the JSON Schema of version 2, written as `$schema`
         Strings();
         static const Strings &instance();
     };
@@ -84,9 +85,8 @@ public:
     // Stop bits of `stopbits`: 1 or 2; 1 by default
     static Modbus::StopBits toStopBits(const QJsonValue &v, bool *ok = nullptr);
 
-    // Format of `type`: "int16", "uint16", "int32", "uint32", "int64", "uint64",
-    // "float32", "float64" or "string"; Dec16 otherwise. "bool" is not mapped
-    // yet and also gives Dec16
+    // Format of `type`: "bool", "int16", "uint16", "int32", "uint32", "int64",
+    // "uint64", "float32", "float64" or "string"; Dec16 otherwise
     static mb::Format toFormat(const QJsonValue &v, bool *ok = nullptr);
 
     // Byte swap of `byte_order`: "big" (no swap, default) or "little"
@@ -101,6 +101,41 @@ public:
     // Short text for register \c r: name, unit, `scale` and `offset`,
     // e.g. "Voltage [V] x0.1" (`scale_factor` is not shown)
     static QString describe(const QJsonObject &r);
+
+public:
+    // The converters below are the reverse of the ones above: they give the
+    // mbmap value of a ModbusTools setting, or an empty string when the
+    // setting has no mbmap equivalent (the key is then left out).
+
+    // `area` of a memory type: "coil", "discrete", "input" or "holding"
+    static QString fromMemoryType(Modbus::MemoryType memoryType);
+
+    // `protocol`: "tcp" for TCP, "rtu" for RTU. ASCII, UDP and the RTU/ASCII over
+    // TCP/UDP variants have no equivalent
+    static QString fromProtocolType(Modbus::ProtocolType type);
+
+    // `parity`: "N", "E" or "O" (space and mark parity have no equivalent)
+    static QString fromParity(Modbus::Parity parity);
+
+    // `type` of a data view item with \c format in \c memoryType. Coils and
+    // discrete inputs are always "bool"; bit fields of a register are "uint16".
+    // ByteArray has no equivalent.
+    static QString fromFormat(mb::Format format, Modbus::MemoryType memoryType);
+
+    // `byte_order`: "big" for SwapNo, "little" for SwapYes
+    static QString fromSwapData(mb::SwapData swapData);
+
+    // `word_order` of a 32-bit (or, with \c is64 set, a 64-bit) value. 32-bit values
+    // only use the swap of the register pair, so R1R0R3R2 is "big" and R2R3R0R1 is
+    // "little"; for 64-bit values these mixed orders have no equivalent.
+    static QString fromRegisterOrder(mb::RegisterOrder order, bool is64 = false);
+
+    // `access`: "R", "W" or "RW"
+    static QString fromAccess(mb::Access access);
+
+    // Text of map \c map as the spec recommends: UTF-8 without BOM, two-space
+    // indent, keys in the order the spec lists them and one line per register
+    static QByteArray toJson(const QJsonObject &map);
 };
 
 #endif // CORE_MBMAP_H

@@ -32,7 +32,8 @@
 #include "core_dataview.h"
 
 mbCoreMbMap::Strings::Strings() :
-    suffix(QStringLiteral(".mbmap.json"))
+    suffix(QStringLiteral(".mbmap.json")),
+    schema(QStringLiteral("https://raw.githubusercontent.com/nobrega8/mbmap-library/main/schema/mbmap-2.schema.json"))
 {
 }
 
@@ -164,10 +165,11 @@ Modbus::StopBits mbCoreMbMap::toStopBits(const QJsonValue &v, bool *ok)
     return Modbus::OneStop;
 }
 
-// Numeric and string types; "bool" is not mapped yet and gives Dec16 with *ok false
+// "bool" is one bit: a coil, a discrete input, or the `bit` of a register
 mb::Format mbCoreMbMap::toFormat(const QJsonValue &v, bool *ok)
 {
     static const QHash<QString, mb::Format> formats = {
+        { QStringLiteral("bool")   , mb::Bit    },
         { QStringLiteral("int16")  , mb::Dec16  },
         { QStringLiteral("uint16") , mb::UDec16 },
         { QStringLiteral("int32")  , mb::Dec32  },
@@ -255,4 +257,205 @@ QString mbCoreMbMap::describe(const QJsonObject &r)
     if (offset != 0)
         text += QStringLiteral(" %1%2").arg(offset > 0 ? QStringLiteral("+") : QString()).arg(offset);
     return text;
+}
+
+QString mbCoreMbMap::fromMemoryType(Modbus::MemoryType memoryType)
+{
+    switch (memoryType)
+    {
+    case Modbus::Memory_0x: return QStringLiteral("coil");
+    case Modbus::Memory_1x: return QStringLiteral("discrete");
+    case Modbus::Memory_3x: return QStringLiteral("input");
+    case Modbus::Memory_4x: return QStringLiteral("holding");
+    default:                return QString();
+    }
+}
+
+QString mbCoreMbMap::fromProtocolType(Modbus::ProtocolType type)
+{
+    switch (type)
+    {
+    case Modbus::TCP: return QStringLiteral("tcp");
+    case Modbus::RTU: return QStringLiteral("rtu");
+    default:          return QString();
+    }
+}
+
+QString mbCoreMbMap::fromParity(Modbus::Parity parity)
+{
+    switch (parity)
+    {
+    case Modbus::NoParity:   return QStringLiteral("N");
+    case Modbus::EvenParity: return QStringLiteral("E");
+    case Modbus::OddParity:  return QStringLiteral("O");
+    default:                 return QString();
+    }
+}
+
+QString mbCoreMbMap::fromFormat(mb::Format format, Modbus::MemoryType memoryType)
+{
+    if ((memoryType == Modbus::Memory_0x) || (memoryType == Modbus::Memory_1x))
+        return QStringLiteral("bool");
+    switch (format)
+    {
+    case mb::Bit:
+        return QStringLiteral("bool");
+    case mb::BinBits:
+    case mb::OctBits:
+    case mb::DecBits:
+    case mb::HexBits:
+    case mb::Bin16:
+    case mb::Oct16:
+    case mb::UDec16:
+    case mb::Hex16:
+        return QStringLiteral("uint16");
+    case mb::Dec16:
+        return QStringLiteral("int16");
+    case mb::Bin32:
+    case mb::Oct32:
+    case mb::UDec32:
+    case mb::Hex32:
+        return QStringLiteral("uint32");
+    case mb::Dec32:
+        return QStringLiteral("int32");
+    case mb::Bin64:
+    case mb::Oct64:
+    case mb::UDec64:
+    case mb::Hex64:
+        return QStringLiteral("uint64");
+    case mb::Dec64:
+        return QStringLiteral("int64");
+    case mb::Float:
+        return QStringLiteral("float32");
+    case mb::Double:
+        return QStringLiteral("float64");
+    case mb::String:
+        return QStringLiteral("string");
+    default:
+        return QString();
+    }
+}
+
+QString mbCoreMbMap::fromSwapData(mb::SwapData swapData)
+{
+    switch (swapData)
+    {
+    case mb::SwapNo:  return QStringLiteral("big");
+    case mb::SwapYes: return QStringLiteral("little");
+    default:          return QString();
+    }
+}
+
+QString mbCoreMbMap::fromRegisterOrder(mb::RegisterOrder order, bool is64)
+{
+    switch (order)
+    {
+    case mb::R3R2R1R0: return QStringLiteral("big");
+    case mb::R0R1R2R3: return QStringLiteral("little");
+    case mb::R1R0R3R2: return is64 ? QString() : QStringLiteral("big");
+    case mb::R2R3R0R1: return is64 ? QString() : QStringLiteral("little");
+    default:           return QString();
+    }
+}
+
+QString mbCoreMbMap::fromAccess(mb::Access access)
+{
+    switch (access)
+    {
+    case mb::Read:      return QStringLiteral("R");
+    case mb::Write:     return QStringLiteral("W");
+    case mb::ReadWrite: return QStringLiteral("RW");
+    default:            return QString();
+    }
+}
+
+// One JSON value on one line, e.g. `"text"`, `12` or `["a","b"]`
+static QByteArray jsonText(const QJsonValue &v)
+{
+    // QJsonDocument only holds an array or an object: wrap the value in an array
+    QByteArray s = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
+    return s.mid(1, s.size() - 2);
+}
+
+// Keys of `obj`: the ones in `order` first, in that order, then the others
+static QStringList orderedKeys(const QJsonObject &obj, const QStringList &order)
+{
+    QStringList keys;
+    for (const QString &key : order)
+    {
+        if (obj.contains(key))
+            keys.append(key);
+    }
+    const QStringList objKeys = obj.keys();
+    for (const QString &key : objKeys)
+    {
+        if (!order.contains(key))
+            keys.append(key);
+    }
+    return keys;
+}
+
+QByteArray mbCoreMbMap::toJson(const QJsonObject &map)
+{
+    // Keys in the order of the spec tables (SPEC §3 and §4), `$schema` first
+    static const QStringList topOrder = {
+        QStringLiteral("$schema"),
+        QStringLiteral("mbmap"), QStringLiteral("vendor"), QStringLiteral("model"),
+        QStringLiteral("models"), QStringLiteral("vendor_website"), QStringLiteral("description"),
+        QStringLiteral("revision"), QStringLiteral("revised"), QStringLiteral("firmware"),
+        QStringLiteral("firmware_min"), QStringLiteral("firmware_max"), QStringLiteral("source"),
+        QStringLiteral("sources"), QStringLiteral("notes"), QStringLiteral("protocol"),
+        QStringLiteral("unit_id"), QStringLiteral("port"), QStringLiteral("baudrate"),
+        QStringLiteral("parity"), QStringLiteral("databits"), QStringLiteral("stopbits"),
+        QStringLiteral("byte_order"), QStringLiteral("word_order"), QStringLiteral("address_base"),
+        QStringLiteral("max_read_registers"), QStringLiteral("max_read_bits"), QStringLiteral("enums"),
+        QStringLiteral("sentinels"), QStringLiteral("identify"), QStringLiteral("function_reads"),
+        QStringLiteral("registers")
+    };
+    static const QStringList registerOrder = {
+        QStringLiteral("name"), QStringLiteral("group"), QStringLiteral("area"),
+        QStringLiteral("address"), QStringLiteral("type"), QStringLiteral("length"),
+        QStringLiteral("bit"), QStringLiteral("bits"), QStringLiteral("scale"),
+        QStringLiteral("scale_factor"), QStringLiteral("offset"), QStringLiteral("unit"),
+        QStringLiteral("access"), QStringLiteral("byte_order"), QStringLiteral("word_order"),
+        QStringLiteral("write_min"), QStringLiteral("write_max"), QStringLiteral("enum"),
+        QStringLiteral("reference"), QStringLiteral("firmware_min"), QStringLiteral("firmware_max"),
+        QStringLiteral("role"), QStringLiteral("read_alone"), QStringLiteral("read_group"),
+        QStringLiteral("parts"), QStringLiteral("description"), QStringLiteral("comment")
+    };
+    const QString registersKey = QStringLiteral("registers");
+
+    QByteArray out("{\n");
+    const QStringList keys = orderedKeys(map, topOrder);
+    for (int i = 0; i < keys.count(); ++i)
+    {
+        const QString &key = keys.at(i);
+        const QJsonValue v = map.value(key);
+        out += "  " + jsonText(key) + ": ";
+        if ((key == registersKey) && v.isArray() && !v.toArray().isEmpty())
+        {
+            // One line per register
+            const QJsonArray registers = v.toArray();
+            out += "[\n";
+            for (int r = 0; r < registers.count(); ++r)
+            {
+                const QJsonObject reg = registers.at(r).toObject();
+                const QStringList regKeys = orderedKeys(reg, registerOrder);
+                out += "    {";
+                for (int k = 0; k < regKeys.count(); ++k)
+                {
+                    if (k > 0)
+                        out += ", ";
+                    out += jsonText(regKeys.at(k)) + ": " + jsonText(reg.value(regKeys.at(k)));
+                }
+                out += (r < registers.count() - 1) ? "},\n" : "}\n";
+            }
+            out += "  ]";
+        }
+        else
+            out += jsonText(v);
+        out += (i < keys.count() - 1) ? ",\n" : "\n";
+    }
+    out += "}\n";
+    return out;
 }
