@@ -148,6 +148,8 @@ public:
     QJsonObject toMbMapDevice      (const mbCoreDevice       *cfg);
     QJsonObject toMbMapDataView    (const mbCoreDataView     *cfg);
     QJsonObject toMbMapDataViewItem(const mbCoreDataViewItem *cfg);
+    // Map of `items` with a minimal header: the device of the first item is the map's device
+    QJsonObject toMbMapDataViewItems(const QList<mbCoreDataViewItem*> &items);
 
 
 public:
@@ -175,6 +177,11 @@ public:
     virtual void fillMbMapDataView    (QJsonObject &json, const mbCoreDataView     *obj);
     virtual void fillMbMapDataViewItem(QJsonObject &json, const mbCoreDataViewItem *obj);
 
+    // Keys every map has: $schema, mbmap, vendor, model, address_base, byte_order, word_order
+    void fillMbMapHeader(QJsonObject &json, const mbCoreProject *project, const mbCoreDevice *device);
+    // Adds `items` of `device` (or of no device) to json["registers"]
+    void fillMbMapItems(QJsonObject &json, const QList<mbCoreDataViewItem*> &items, const mbCoreDevice *device);
+
 public:
     mbCorePort *importPort(const QString &file);
     mbCoreDevice *importDevice(const QString &file);
@@ -200,16 +207,20 @@ public:
     bool exportDataView(const QString &file, mbCoreDataView *cfg);
     bool exportDataViewXml(const QString &file, mbCoreDataView *cfg);
     bool exportDataViewCsv(const QString &file, mbCoreDataView *cfg);
+    bool exportDataViewMbMap(const QString &file, mbCoreDataView *cfg);
     bool exportDataViewItems(const QString &file, const QList<mbCoreDataViewItem*> &cfg);
     bool exportDataViewItemsXml(const QString &file, const QList<mbCoreDataViewItem*> &cfg);
     bool exportDataViewItemsCsv(const QString &file, const QList<mbCoreDataViewItem*> &cfg);
+    bool exportDataViewItemsMbMap(const QString &file, const QList<mbCoreDataViewItem*> &cfg);
 
     bool exportPort(QIODevice *io, mbCorePort *cfg);
     bool exportDevice(QIODevice *io, mbCoreDevice *cfg);
     bool exportDataViewXml(QIODevice *io, mbCoreDataView *cfg);
     bool exportDataViewCsv(QIODevice *io, mbCoreDataView *cfg);
+    bool exportDataViewMbMap(QIODevice *io, mbCoreDataView *cfg);
     bool exportDataViewItemsXml(QIODevice *io, const QList<mbCoreDataViewItem*> &cfg);
     bool exportDataViewItemsCsv(QIODevice *io, const QList<mbCoreDataViewItem*> &cfg);
+    bool exportDataViewItemsMbMap(QIODevice *io, const QList<mbCoreDataViewItem*> &cfg);
 
 protected:
     QList<mbCoreDataViewItem *> toDataViewItems(DomDataViewItems *dom);

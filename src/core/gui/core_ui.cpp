@@ -65,6 +65,24 @@
 
 #define RECENT_PROJECTS_COUNT 20
 
+// With the "Device maps" filter the save dialog may give "name" or "name.json":
+// returns the file named as a map ("name.mbmap.json"), so the builder writes mbmap.
+// A file the user named with another extension (e.g. "name.xml") is kept as it is.
+static QString mapFileName(const QString &file, const QString &selectedFilter)
+{
+    const QString &suffix = mbCoreMbMap::Strings::instance().suffix;
+    if (!selectedFilter.contains(suffix) || mbCoreMbMap::isMapFile(file))
+        return file;
+    QString f = file;
+    if (f.endsWith(QStringLiteral(".json"), Qt::CaseInsensitive))
+        f.chop(5);
+    if (f.endsWith(QStringLiteral(".mbmap"), Qt::CaseInsensitive))
+        f.chop(6);
+    if (!QFileInfo(f).suffix().isEmpty())
+        return file;
+    return f + suffix;
+}
+
 mbCoreUi::Strings::Strings() :
     settings_useNameWithSettings(QStringLiteral("Ui.useNameWithSettings")),
     settings_recentProjects(QStringLiteral("Ui.recentProjects")),
@@ -948,12 +966,14 @@ void mbCoreUi::menuSlotDataViewExportItems()
             items = ui->dataViewCore()->itemsCore();
         if (items.count())
         {
+            QString selectedFilter;
             QString file = m_dialogs->getSaveFileName(this,
                                                       QStringLiteral("Export Items ..."),
                                                       QString(),
-                                                      m_dialogs->getFilterString(mbCoreDialogs::Filter_DataViewItemsAll));
+                                                      m_dialogs->getFilterString(mbCoreDialogs::Filter_DataViewItemsAll),
+                                                      &selectedFilter);
             if (!file.isEmpty())
-                m_builder->exportDataViewItems(file, items);
+                m_builder->exportDataViewItems(mapFileName(file, selectedFilter), items);
         }
     }
 }
@@ -1029,12 +1049,14 @@ void mbCoreUi::menuSlotDataViewExport()
 {
     if (mbCoreDataView *current = m_dataViewManager->activeDataViewCore())
     {
+        QString selectedFilter;
         QString file = m_dialogs->getSaveFileName(this,
                                                   QStringLiteral("Export Data View ..."),
                                                   QString(),
-                                                  m_dialogs->getFilterString(mbCoreDialogs::Filter_DataViewAll));
+                                                  m_dialogs->getFilterString(mbCoreDialogs::Filter_DataViewAll),
+                                                  &selectedFilter);
         if (!file.isEmpty())
-            m_builder->exportDataView(file, current);
+            m_builder->exportDataView(mapFileName(file, selectedFilter), current);
     }
 }
 

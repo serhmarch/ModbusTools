@@ -595,6 +595,20 @@ QJsonObject mbCoreBuilder::toMbMapDataViewItem(const mbCoreDataViewItem *cfg)
     return json;
 }
 
+QJsonObject mbCoreBuilder::toMbMapDataViewItems(const QList<mbCoreDataViewItem *> &items)
+{
+    mbCoreProject *project = projectCore();
+    mbCoreDevice *device = items.isEmpty() ? nullptr : items.first()->deviceCore();
+    if (!device && project)
+        device = project->deviceCore(0);
+
+    auto json = QJsonObject();
+    fillMbMapHeader(json, project, device);
+    json.insert(QStringLiteral("registers"), QJsonArray());
+    fillMbMapItems(json, items, device);
+    return json;
+}
+
 void mbCoreBuilder::fillProject(mbCoreProject *obj, const mbCoreDomProject *dom)
 {
     m_workingProject = obj;
@@ -879,31 +893,18 @@ void mbCoreBuilder::fillMbMapProject(QJsonObject &json, const mbCoreProject *obj
 {
     setWorkingProjectCore(const_cast<mbCoreProject*>(obj));
 
-    // `vendor` and `model` are required and must not be empty
-    const QString unknown = QStringLiteral("Unknown");
-    // `$schema` is ignored by readers; it lets editors validate the file
-    json.insert(QStringLiteral("$schema"), mbCoreMbMap::Strings::instance().schema);
-    json.insert(QStringLiteral("mbmap"), 2);
-    json.insert(QStringLiteral("vendor"), obj->author().isEmpty() ? unknown : obj->author());
-    json.insert(QStringLiteral("model") , obj->name  ().isEmpty() ? unknown : obj->name  ());
+    // A map describes one device on one connection: the first port and the first device
+    mbCoreDevice *device = obj->deviceCore(0);
+    fillMbMapHeader(json, obj, device);
     if (!obj->comment().isEmpty())
         json.insert(QStringLiteral("description"), obj->comment());
     if (obj->editNumber() >= 1)
         json.insert(QStringLiteral("revision"), obj->editNumber());
-    // Register `address` is the ModbusTools offset, which starts at 0
-    json.insert(QStringLiteral("address_base"), 0);
 
-    // A map describes one device on one connection: the first port and the first device
     if (mbCorePort *port = obj->portCore(0))
         fillMbMapPort(json, port);
-    if (mbCoreDevice *device = obj->deviceCore(0))
+    if (device)
         fillMbMapDevice(json, device);
-    else
-    {
-        // The ModbusTools defaults, which differ from the mbmap ones
-        json.insert(QStringLiteral("byte_order"), mbCoreMbMap::fromSwapData(mb::getSwapBytes(nullptr, mb::DefaultSwapData)));
-        json.insert(QStringLiteral("word_order"), mbCoreMbMap::fromRegisterOrder(mb::getRegisterOrder(nullptr, mb::DefaultRegisterOrder)));
-    }
 
     // Registers of all data views, in one list
     json.insert(QStringLiteral("registers"), QJsonArray());
@@ -966,9 +967,40 @@ void mbCoreBuilder::fillMbMapDataView(QJsonObject &json, const mbCoreDataView *o
 {
     // Adds to the registers already in `json`, so several data views make one list
     mbCoreProject *project = projectCore();
-    mbCoreDevice *device = project ? project->deviceCore(0) : nullptr;
+    fillMbMapItems(json, obj->itemsCore(), project ? project->deviceCore(0) : nullptr);
+}
+
+void mbCoreBuilder::fillMbMapHeader(QJsonObject &json, const mbCoreProject *project, const mbCoreDevice *device)
+{
+    // `$schema` is ignored by readers; it lets editors validate the file
+    json.insert(QStringLiteral("$schema"), mbCoreMbMap::Strings::instance().schema);
+    json.insert(QStringLiteral("mbmap"), 2);
+
+    // `vendor` and `model` are required and must not be empty
+    const QString unknown = QStringLiteral("Unknown");
+    const QString vendor = project ? project->author() : QString();
+    const QString model  = project ? project->name  () : QString();
+    json.insert(QStringLiteral("vendor"), vendor.isEmpty() ? unknown : vendor);
+    json.insert(QStringLiteral("model") , model .isEmpty() ? unknown : model );
+
+    // Register `address` is the ModbusTools offset, which starts at 0
+    json.insert(QStringLiteral("address_base"), 0);
+
+    // Always written: the ModbusTools defaults (also used without a device) differ
+    // from the mbmap ones
+    mbCoreDevice *dev = const_cast<mbCoreDevice*>(device);
+    const QString byteOrder = mbCoreMbMap::fromSwapData(mb::getSwapBytes(dev, mb::DefaultSwapData));
+    const QString wordOrder = mbCoreMbMap::fromRegisterOrder(mb::getRegisterOrder(dev, mb::DefaultRegisterOrder));
+    if (!byteOrder.isEmpty())
+        json.insert(QStringLiteral("byte_order"), byteOrder);
+    if (!wordOrder.isEmpty())
+        json.insert(QStringLiteral("word_order"), wordOrder);
+}
+
+void mbCoreBuilder::fillMbMapItems(QJsonObject &json, const QList<mbCoreDataViewItem *> &items, const mbCoreDevice *device)
+{
     QJsonArray registers = json.value(QStringLiteral("registers")).toArray();
-    Q_FOREACH (mbCoreDataViewItem *item, obj->itemsCore())
+    Q_FOREACH (mbCoreDataViewItem *item, items)
     {
         // A map describes one device: items of other devices are left out
         if (device && item->deviceCore() && (item->deviceCore() != device))
@@ -1243,6 +1275,8 @@ bool mbCoreBuilder::exportDevice(const QString &file, mbCoreDevice *cfg)
 
 bool mbCoreBuilder::exportDataView(const QString &file, mbCoreDataView *cfg)
 {
+    if (mbCoreMbMap::isMapFile(file))
+        return exportDataViewMbMap(file, cfg);
     if (file.endsWith(Strings::instance().csv))
         return exportDataViewCsv(file, cfg);
     return exportDataViewXml(file, cfg);
@@ -1267,8 +1301,15 @@ bool mbCoreBuilder::exportDataViewCsv(const QString &file, mbCoreDataView *cfg)
     return res;
 }
 
+bool mbCoreBuilder::exportDataViewMbMap(const QString &file, mbCoreDataView *cfg)
+{
+    return exportDataViewItemsMbMap(file, cfg->itemsCore());
+}
+
 bool mbCoreBuilder::exportDataViewItems(const QString &file, const QList<mbCoreDataViewItem *> &cfg)
 {
+    if (mbCoreMbMap::isMapFile(file))
+        return exportDataViewItemsMbMap(file, cfg);
     if (file.endsWith(Strings::instance().csv))
         return exportDataViewItemsCsv(file, cfg);
     return exportDataViewItemsXml(file, cfg);
@@ -1291,6 +1332,11 @@ bool mbCoreBuilder::exportDataViewItemsCsv(const QString &file, const QList<mbCo
     bool res = exportDataViewItemsCsv(&qf, cfg);
     qf.close();
     return res;
+}
+
+bool mbCoreBuilder::exportDataViewItemsMbMap(const QString &file, const QList<mbCoreDataViewItem *> &cfg)
+{
+    return saveMbMap(file, toMbMapDataViewItems(cfg));
 }
 
 bool mbCoreBuilder::exportPort(QIODevice *io, mbCorePort *cfg)
@@ -1316,6 +1362,16 @@ bool mbCoreBuilder::exportDataViewCsv(QIODevice *io, mbCoreDataView *cfg)
     QString s = makeCsvDataViewSettings(Strings::instance().dataViewAttrNames, cfg->settings());
     io->write(s.toUtf8());
     return exportDataViewItemsCsv(io, cfg->itemsCore());
+}
+
+bool mbCoreBuilder::exportDataViewMbMap(QIODevice *io, mbCoreDataView *cfg)
+{
+    return exportDataViewItemsMbMap(io, cfg->itemsCore());
+}
+
+bool mbCoreBuilder::exportDataViewItemsMbMap(QIODevice *io, const QList<mbCoreDataViewItem *> &cfg)
+{
+    return saveMbMap(io, toMbMapDataViewItems(cfg));
 }
 
 bool mbCoreBuilder::exportDataViewItemsXml(QIODevice *io, const QList<mbCoreDataViewItem *> &cfg)
